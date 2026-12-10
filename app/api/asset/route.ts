@@ -33,6 +33,7 @@ export async function POST(req: Request) {
       brand: store.submission.brand,
       neverSay: store.submission.neverSay,
       otherHooks: store.assets.filter((a) => a.channelId !== channelId).map((a) => a.hook),
+      otherTexts: store.assets.filter((a) => a.channelId !== channelId).map((a) => `${a.hook}\n${a.body}`),
     });
 
     if (action === "approve") {

@@ -16,6 +16,8 @@ Rules:
 - Each "sourceQuote" must be ONE COMPLETE sentence of at least 6 words, copied word for word.
 - Every proof point must carry "sourceQuote": a sentence or phrase copied EXACTLY, character for character, from the source.
 - Keep numbers exactly as written in the source.
+- Return ONLY proof points that contain a number, a named finding, or a direct quote. Drop teasers and vague lines (for example "download the report to learn more", "this changes everything", "the results may surprise you").
+- Give every proof point a "kind": "number" (it contains a figure), "finding" (a named, specific result stated in the source) or "quote" (someone's words in quotation marks in the source).
 Return JSON only.`;
 
 export async function POST(req: Request) {
@@ -42,17 +44,22 @@ ${sub.content}
 Return JSON with exactly these keys:
 {
   "coreIdea": "the ONE core idea of the piece, one or two sentences",
-  "proofPoints": [ { "text": "a supporting fact, numbers exactly as in the source", "sourceQuote": "exact copy from the source" } ],
+  "proofPoints": [ { "text": "a supporting fact, numbers exactly as in the source", "sourceQuote": "exact copy from the source", "kind": "number | finding | quote" } ],
   "audiencePain": "the pain this audience feels that this piece speaks to, grounded in the source",
   "goal": "what the reader should do, matching the objective: ${objective.label}"
 }
-Give 3 to 5 proof points.`
+Give 3 to 5 proof points, each with a number, a named finding or a direct quote.`
     );
 
     // Check in code: drop any proof point whose quote is not in the source.
     const source = norm(sub.content);
     const all = Array.isArray(brief.proofPoints) ? brief.proofPoints : [];
-    const kept = all.filter((p) => p?.sourceQuote && source.includes(norm(p.sourceQuote)));
+    // Keep a proof point only if its quote is in the source AND it is not a teaser: it must hold a number or a quotation,
+    // or be a named finding that is not a "learn more" style line. This check is in code, not left to the AI.
+    const TEASER = /\b(learn more|find out|discover|download|read on|read more|see how|click|sign up|subscribe|you won'?t believe|may surprise you|changes everything)\b/i;
+    const hasSubstance = (p: { text: string; sourceQuote: string; kind?: string }) =>
+      /\d/.test(p.sourceQuote) || /["“”]/.test(p.sourceQuote) || (p.kind === "finding" && !TEASER.test(p.sourceQuote) && !TEASER.test(p.text));
+    const kept = all.filter((p) => p?.sourceQuote && source.includes(norm(p.sourceQuote)) && hasSubstance(p)).map(({ text, sourceQuote }) => ({ text, sourceQuote }));
     const dropped = all.length - kept.length;
     if (!brief.coreIdea || kept.length === 0) {
       throw new Error("The strategist could not ground its brief in the source text. Try again.");

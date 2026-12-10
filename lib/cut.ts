@@ -3,7 +3,7 @@
 import { GLOBAL, type Channel } from "./config";
 
 type Draft = { hook: string; body: string; cta: string };
-type Ctx = { brand: string; otherHooks: string[]; neverSay?: string };
+type Ctx = { brand: string; otherHooks: string[]; neverSay?: string; otherTexts?: string[] }; // otherTexts: hook + body of the other channels' drafts
 
 const norm = (s: string) => s.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
 const numbersIn = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.$/, ""));
@@ -19,6 +19,49 @@ function overlap(a: string, b: string): number {
   let shared = 0;
   A.forEach((w) => B.has(w) && shared++);
   return shared / (A.size + B.size - shared);
+}
+
+// ---- Helpers for the cross-channel repeat check and the number-context check ----
+const sentencesOf = (t: string): string[] =>
+  t
+    .replace(/\{\{tracking_link\}\}/g, "")
+    .replace(/\b\d+\s*-\s*\d+\s*s\b/gi, "")
+    .split(/\n+|\|/)
+    .flatMap((l) => l.split(/(?<=[.!?])\s+(?=[A-Z"“])/))
+    .map((x) => x.replace(/^\s*(?:[-•*]\s+|preview:\s*)/i, "").trim())
+    .filter(Boolean);
+const openingOf = (sentence: string) => (norm(sentence).match(/[a-z0-9%']+/g) ?? []).slice(0, 4).join(" ");
+
+const QUALIFIERS = new Set("after before within under over above below more less least most about around nearly almost only just median average than".split(" "));
+const words = (s: string) => (s.toLowerCase().match(/[a-z]+|\d[\d,]*(?:\.\d+)?/g) ?? []).map((w) => w.replace(/,/g, ""));
+const contentWords = (ws: string[]) => ws.filter((w) => /^[a-z]{3,}$/.test(w) && !STOP.has(w));
+
+// Does a number sit in the draft with the same qualifiers and the same group of things as in the source?
+// Returns a short explanation when it does not, else null.
+function numberContextProblem(n: string, draftText: string, source: string): string | null {
+  const dw = words(draftText);
+  const sw = words(source);
+  const where = (ws: string[]) => ws.flatMap((w, i) => (w === n ? [i] : []));
+  const dIdx = where(dw);
+  const sIdx = where(sw);
+  if (!dIdx.length || !sIdx.length) return null; // a number missing from the source is flagged elsewhere
+  const around = (ws: string[], i: number, before: number, after: number) => [...ws.slice(Math.max(0, i - before), i), ...ws.slice(i + 1, i + 1 + after)];
+  const sourceWide = new Set(sIdx.flatMap((i) => around(sw, i, 6, 6)));
+  let problem = "";
+  for (const i of dIdx) {
+    const near = around(dw, i, 4, 4);
+    const wide = around(dw, i, 8, 8);
+    // 1) A qualifier next to the number in the draft must also sit near it in the source ("after 24 hours" must not become "within" or "longer than").
+    const badQ = near.find((w) => QUALIFIERS.has(w) && !sourceWide.has(w));
+    // 2) A qualifier right before the number in the source must survive in the draft.
+    const lost = sIdx.every((j) => around(sw, j, 2, 0).some((q) => QUALIFIERS.has(q) && !wide.includes(q)));
+    // 3) Most of the descriptive words around the number should also appear near it in the source.
+    const ctx = contentWords(near);
+    const weak = ctx.length >= 3 && ctx.filter((w) => sourceWide.has(w)).length / ctx.length < 0.5;
+    if (!badQ && !lost && !weak) return null; // at least one use of the number is faithful
+    problem = badQ ? `the word "${badQ}" next to it is not there in the source` : lost ? "a qualifier that the source puts in front of it was dropped" : "the words around it do not match what the source says about it";
+  }
+  return problem || null;
 }
 
 export const TRACKING_PLACEHOLDER = "{{tracking_link}}";
@@ -46,6 +89,14 @@ export function runCut(asset: Draft, channel: Channel, source: string, ctx: Ctx)
   const forNumbers = text.replace(/\b\d+\s*-\s*\d+\s*s\b/gi, "");
   for (const n of new Set(numbersIn(forNumbers))) {
     if (!sourceNumbers.has(n)) flags.push(`The number "${n}" does not appear in the source content.`);
+  }
+
+  // Each number must keep its qualifiers and its comparison group from the source.
+  const forContext = forNumbers.replace(/\b[A-Za-z]+\d[A-Za-z0-9]*\b/g, " "); // letters-with-digits words like "B2B" are not figures
+  for (const n of new Set(numbersIn(forContext))) {
+    if (!sourceNumbers.has(n)) continue;
+    const why = numberContextProblem(n, forContext, source);
+    if (why) flags.push(`The number "${n}" is used in a different context than in the source: ${why}. Keep qualifiers like "after" or "median" and the group it describes exactly as in the source.`);
   }
 
   // Quoted text must appear in the source.
@@ -78,6 +129,20 @@ export function runCut(asset: Draft, channel: Channel, source: string, ctx: Ctx)
     }
   }
 
+  // No sentence or opening phrase may repeat across channels.
+  if (ctx.otherTexts?.length) {
+    const mine = sentencesOf(`${asset.hook}\n${asset.body}`);
+    const theirs = ctx.otherTexts.flatMap(sentencesOf);
+    const theirOpenings = new Set(ctx.otherTexts.flatMap((t) => { const ss = sentencesOf(t); return ss.length ? [openingOf(ss[0]), ss[1] ? openingOf(ss[1]) : ""] : []; }).filter(Boolean));
+    const repeated = mine.find((m) => wordCount(m) >= 5 && theirs.some((t) => wordCount(t) >= 5 && overlap(m, t) >= 0.8));
+    if (repeated) flags.push(`This sentence also appears in another channel's draft: "${repeated.slice(0, 70)}". Each channel needs its own wording.`);
+    else {
+      const myOpenings = [mine[0], mine[1]].filter(Boolean).map(openingOf);
+      const same = myOpenings.find((o) => o && theirOpenings.has(o));
+      if (same) flags.push(`This opening phrase ("${same}…") is also used by another channel. Start differently.`);
+    }
+  }
+
   // CTA present.
   if (!asset.cta.trim()) flags.push("The call to action is missing.");
 
@@ -99,6 +164,13 @@ export function runCut(asset: Draft, channel: Channel, source: string, ctx: Ctx)
       const lines = p.split("\n").filter((l) => l.trim()).length;
       if (lines > maxLines) flags.push(`A paragraph has ${lines} lines. The maximum is ${maxLines}.`);
     });
+  }
+
+  // One sentence per line (LinkedIn style).
+  const perLine = num("max_sentences_per_line");
+  if (perLine !== undefined) {
+    const long = `${asset.hook}\n${asset.body}`.split("\n").map((l) => l.trim()).filter(Boolean).find((l) => l.split(/(?<![0-9])[.!?]+(?=\s+[A-Z"“])/).length > perLine);
+    if (long) flags.push(`A line has more than ${perLine} sentence: "${long.slice(0, 60)}…". Put each sentence on its own line.`);
   }
 
   const maxTags = num("max_hashtags");

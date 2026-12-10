@@ -38,6 +38,7 @@ export async function POST(req: Request) {
       brand: sub.brand,
       neverSay: sub.neverSay,
       otherHooks: store.assets.filter((a) => a.channelId !== channelId).map((a) => a.hook),
+      otherTexts: store.assets.filter((a) => a.channelId !== channelId).map((a) => `${a.hook}\n${a.body}`),
     });
     const key = textKey(existing);
     let review: Review;

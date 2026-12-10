@@ -10,6 +10,7 @@ import Marked, { flagTerms } from "./Marked";
 import ReviewPanel, { type Outcome } from "./ReviewPanel";
 import ChannelIcon, { GoalIcon } from "./ChannelIcon";
 import Headline from "./Headline";
+import { hookLabel } from "@/lib/labels";
 import { CheckCircle2, AlertTriangle, Lock } from "lucide-react";
 import { motion, MotionConfig } from "framer-motion";
 import { Dots, PopCheck, CopyLink, GrowBar } from "./Motion";
@@ -411,7 +412,7 @@ export default function Home() {
                 <div key={p.channelId} className={`pick ${off ? "off" : ""}`}>
                   <div className="row">
                     <span className="chan-head"><ChannelIcon channelId={p.channelId} /><strong>{name}</strong></span>
-                    <span className="tag">hook: {p.hookType}</span>
+                    <span className="tag">Hook: {hookLabel(p.hookType)}</span>
                   </div>
                   <p className="muted">{p.why}</p>
                   <label className="switch">
@@ -455,7 +456,8 @@ export default function Home() {
               const shown = editing ?? asset;
               const url = plan.links.find((l) => l.channelId === p.channelId)?.url;
               const otherHooks = Object.entries(drafts).flatMap(([id, d]) => (id !== p.channelId && d.state === "ready" ? [d.asset.hook] : []));
-              const flags = shown ? runCut(shown, channel, form.content, { brand: form.brand, otherHooks, neverSay: form.neverSay }) : [];
+              const otherTexts = Object.entries(drafts).flatMap(([id, d]) => (id !== p.channelId && d.state === "ready" ? [`${d.asset.hook}\n${d.asset.body}`] : []));
+              const flags = shown ? runCut(shown, channel, form.content, { brand: form.brand, otherHooks, neverSay: form.neverSay, otherTexts }) : [];
               const show = (t: string) => resolveText(t, form.brand, url);
               const terms = flagTerms(flags);
               const status = asset?.status ?? "draft";
@@ -468,7 +470,7 @@ export default function Home() {
                   <div className="row">
                     <span className="chan-head"><ChannelIcon channelId={p.channelId} /><h3>{channel.name}</h3></span>
                     <span className="spacer" />
-                    <span className="tag">hook: {p.hookType}</span>
+                    <span className="tag">Hook: {hookLabel(p.hookType)}</span>
                     <span className={`tag ${status}`}>{status === "approved" && <PopCheck size={14} />}{status === "draft" ? "Draft" : status === "approved" ? "Approved" : "Rejected"}</span>
                   </div>
                   <p className="muted small">{p.why}</p>
