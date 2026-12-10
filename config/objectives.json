@@ -1,0 +1,23 @@
+{
+  "leads": {
+    "id": "leads",
+    "label": "Get leads (demo, trial, call)",
+    "hook_focus": "Lead with the buyer's pain: the problem they feel today, in their words.",
+    "cta": "Book or start: invite the reader to book a demo, book a call or start a trial.",
+    "metric": "Clicks and sign-ups per tracking link"
+  },
+  "awareness": {
+    "id": "awareness",
+    "label": "Build awareness",
+    "hook_focus": "Lead with the core idea: the single most interesting finding or point of the piece.",
+    "cta": "Read the full piece: invite the reader to read the original content.",
+    "metric": "Clicks and engagement per tracking link"
+  },
+  "list": {
+    "id": "list",
+    "label": "Grow an owned list",
+    "hook_focus": "Lead with the reader's gain: what they will know or be able to do after reading or subscribing.",
+    "cta": "Subscribe: invite the reader to subscribe to the newsletter or list.",
+    "metric": "Sign-ups per tracking link"
+  }
+}
