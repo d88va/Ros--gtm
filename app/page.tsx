@@ -9,7 +9,9 @@ import type { Asset, Brief, LogRow } from "@/lib/store";
 import Marked, { flagTerms } from "./Marked";
 import ReviewPanel, { type Outcome } from "./ReviewPanel";
 import ChannelIcon, { GoalIcon } from "./ChannelIcon";
-import { CheckCircle2, AlertTriangle, Lock, Copy } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Lock } from "lucide-react";
+import { motion, MotionConfig } from "framer-motion";
+import { Dots, PopCheck, CopyLink, GrowBar } from "./Motion";
 
 type Plan = {
   brief: Brief;
@@ -54,6 +56,7 @@ export default function Home() {
   const [idea, setIdea] = useState(""); // the core idea while it is being edited
   const [stage, setStage] = useState(1); // wording shown on the button while the plan is being built
   const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const set = (k: keyof typeof emptyForm, v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -200,6 +203,7 @@ export default function Home() {
   const wordCount = form.content.trim() ? form.content.trim().split(/\s+/).length : 0;
 
   return (
+    <MotionConfig reducedMotion="user">
     <main className="page">
       <header className="top">
         <h1>Content Distribution Engine</h1>
@@ -215,6 +219,7 @@ export default function Home() {
           const current = step === n;
           return (
             <li key={name} className={`${current ? "current" : ""} ${reachable ? "" : "off"} ${finished && !current ? "done" : ""}`}>
+              {current && <motion.span layoutId="step-pill" className="step-pill" aria-hidden="true" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
               <button type="button" aria-disabled={!reachable} aria-current={current ? "step" : undefined} onClick={() => reachable && setStep(n)}>
                 {!reachable && <Lock size={14} aria-hidden="true" />}
                 {finished && !current && <CheckCircle2 size={14} aria-hidden="true" />}
@@ -228,6 +233,7 @@ export default function Home() {
 
       {error && <div className="error" role="alert">{error}</div>}
 
+      <motion.div key={step} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: "easeOut" }}>
       {step === 1 && (
         <div className="input-layout">
         <section className="panel">
@@ -327,7 +333,7 @@ export default function Home() {
           </fieldset>
           <div className="row">
             <button className="primary" disabled={busy || !!missing} aria-describedby="why-disabled" onClick={buildPlan}>
-              {busy ? (stage === 1 ? "Reading your content…" : "Picking channels…") : "Build brief and pick channels"}
+              {busy ? <>{stage === 1 ? "Reading your content…" : "Picking channels…"}<Dots /></> : "Build brief and pick channels"}
             </button>
             {missing && !busy && <span id="why-disabled" className="muted">{missing}</span>}
           </div>
@@ -461,10 +467,10 @@ export default function Home() {
                     <span className="chan-head"><ChannelIcon channelId={p.channelId} /><h3>{channel.name}</h3></span>
                     <span className="spacer" />
                     <span className="tag">hook: {p.hookType}</span>
-                    <span className={`tag ${status}`}>{status === "draft" ? "Draft" : status === "approved" ? "Approved" : "Rejected"}</span>
+                    <span className={`tag ${status}`}>{status === "approved" && <PopCheck size={14} />}{status === "draft" ? "Draft" : status === "approved" ? "Approved" : "Rejected"}</span>
                   </div>
                   <p className="muted small">{p.why}</p>
-                  {(!d || d.state === "loading") && <p className="muted">Writing…</p>}
+                  {(!d || d.state === "loading") && <p className="muted">Writing drafts…<Dots /></p>}
                   {d?.state === "error" && (
                     <div className="error">
                       {d.message}
@@ -540,18 +546,31 @@ export default function Home() {
                           </>
                         ) : (
                           <>
-                            <div className="approve-wrap">
+                            <motion.div
+                              className="approve-wrap"
+                              animate={shake === p.channelId ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+                              transition={{ duration: 0.35 }}
+                            >
                               <button
                                 className="primary small-btn"
-                                disabled={!!approveWhy}
+                                disabled={status === "approved"}
+                                aria-disabled={approveWhy ? true : undefined}
                                 title={approveWhy}
                                 aria-describedby={approveWhy ? `why-${p.channelId}` : undefined}
-                                onClick={() => act(p.channelId, "approve")}
+                                onClick={() => {
+                                  if (approveWhy) {
+                                    // Blocked: nothing is approved. Shake once so the reason beside the button gets noticed.
+                                    setShake(p.channelId);
+                                    setTimeout(() => setShake(null), 400);
+                                    return;
+                                  }
+                                  act(p.channelId, "approve");
+                                }}
                               >
-                                Approve
+                                {status === "approved" ? <><PopCheck size={16} />Approved</> : "Approve"}
                               </button>
                               {approveWhy && <span id={`why-${p.channelId}`} className="why small">{approveWhy}</span>}
-                            </div>
+                            </motion.div>
                             <button className="ghost" onClick={() => setEdits((x) => ({ ...x, [p.channelId]: { hook: asset.hook, body: asset.body, cta: asset.cta } }))}>Edit</button>
                             <button className="ghost danger" disabled={status === "rejected"} onClick={() => act(p.channelId, "reject")}>Reject</button>
                           </>
@@ -603,7 +622,7 @@ export default function Home() {
             {!form.sourceUrl.trim() && " No link to the original content was entered, so every tracking link points to a PLACEHOLDER demo page, not your real content. Add your link on the Input step to replace it."}
           </p>
           <button className="primary" disabled={busy || approvedCount === 0} onClick={buildSchedule}>
-            {busy ? "Creating…" : rows ? "Refresh schedule" : "Create tracking links and schedule"}
+            {busy ? <>Creating…<Dots /></> : rows ? "Refresh schedule" : "Create tracking links and schedule"}
           </button>
           {rows && (
             <>
@@ -619,7 +638,7 @@ export default function Home() {
                         {r.labels.map((l) => <div key={l} className="muted small">{l}</div>)}
                       </td>
                       <td data-label="Suggested slot">{r.slot}</td>
-                      <td data-label="Tracking link"><span className="link-cell"><code>{r.url}</code><button type="button" className="copy-btn" aria-label={`Copy tracking link for ${r.channelName}`} onClick={() => navigator.clipboard?.writeText(r.url)}><Copy size={16} aria-hidden="true" /></button></span></td>
+                      <td data-label="Tracking link"><span className="link-cell"><code>{r.url}</code><CopyLink text={r.url} label={`Copy tracking link for ${r.channelName}`} /></span></td>
                       <td data-label="Status">Simulated: not posted</td>
                     </tr>
                   ))}
@@ -657,12 +676,12 @@ export default function Home() {
                       <div className="bar-name"><ChannelIcon channelId={r.channelId} size={18} /> {r.channelName}</div>
                       <div className="bar-line">
                         <span className="bar-label">Real clicks</span>
-                        <div className="bar-track"><div className="bar real" style={{ width: `${(r.realClicks / top) * 100}%` }} /></div>
+                        <div className="bar-track"><GrowBar kind="real" pct={(r.realClicks / top) * 100} /></div>
                         <strong className="bar-num">{r.realClicks}</strong>
                       </div>
                       <div className="bar-line">
                         <span className="bar-label">Simulated clicks</span>
-                        <div className="bar-track"><div className="bar sim" style={{ width: `${(r.simulatedClicks / top) * 100}%` }} /></div>
+                        <div className="bar-track"><GrowBar kind="sim" pct={(r.simulatedClicks / top) * 100} /></div>
                         <strong className="bar-num">{r.simulatedClicks}</strong>
                         <span className="tag sim-tag">simulated</span>
                       </div>
@@ -710,7 +729,7 @@ export default function Home() {
                 ) : (
                   <>
                     {!advice && <p className="muted">One recommendation, based only on the click counts above.</p>}
-                    <button className="primary" disabled={busy} onClick={getAdvice}>{busy ? "Thinking…" : "Recommend next action"}</button>
+                    <button className="primary" disabled={busy} onClick={getAdvice}>{busy ? <>Thinking…<Dots /></> : "Recommend next action"}</button>
                   </>
                 )}
                 {advice && advice.noData && <p className="note">{advice.message}</p>}
@@ -726,6 +745,8 @@ export default function Home() {
           )}
         </section>
       )}
+      </motion.div>
     </main>
+    </MotionConfig>
   );
 }
