@@ -106,3 +106,18 @@ a code { color: var(--accent); }
 .gates label { display: flex; gap: 6px; align-items: flex-start; font-weight: 400; }
 .gates input[type="checkbox"] { width: auto; margin-top: 3px; flex: none; }
 .scores select { width: auto; }
+
+/* Goal cards: a radio group, so arrow keys work. The real radio is hidden but still takes focus. */
+.goals { border: 0; padding: 0; margin: 4px 0 16px; }
+.goals legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+.goal-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.goal { position: relative; display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 16px 44px 16px 16px; background: #fff; border: 1px solid var(--field); border-radius: 14px; cursor: pointer; font-weight: 400; }
+.goal input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; margin: 0; }
+.goal-title { font-weight: 600; font-size: 17px; }
+.goal-text { color: var(--muted); font-size: 15px; }
+.goal .tick { position: absolute; top: 14px; right: 14px; color: var(--accent); display: none; }
+.goal:has(input:checked) { border: 2px solid var(--accent); padding: 15px 43px 15px 15px; background: #fff7f8; }
+.goal:has(input:checked) .tick { display: block; }
+.goal:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.goal-live { margin: 12px 0 0; padding: 10px 14px; background: var(--accent-soft); color: var(--accent-ink); border-radius: 10px; font-weight: 500; }
+@media (max-width: 800px) { .goal-row { grid-template-columns: 1fr; } }

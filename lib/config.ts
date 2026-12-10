@@ -9,6 +9,7 @@ export type Objective = {
   hook_rule: string;
   cta: string;
   metric: string;
+  ui: { title: string; hook: string; cta: string; live_cta: string; live_metric: string }; // short text for the Goal cards
 };
 
 export type HookType = { pattern: string; objectives: string[]; channels_only?: string[] };

@@ -23,7 +23,7 @@ type Advice = { noData: true; message: string } | { noData?: false; action: stri
 type Row = { channelId: string; channelName: string; slot: string; code: string; url: string; targetUrl: string; requiresOptIn: boolean; labels: string[] };
 
 const STEPS = ["Input", "Brief and channels", "Drafts", "Schedule", "Results"];
-const emptyForm = { content: "", brand: "", audience: "", objective: "leads", sourceUrl: "", cadence: "" };
+const emptyForm = { content: "", brand: "", audience: "", objective: "", sourceUrl: "", cadence: "" };
 
 async function callApi<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -216,14 +216,6 @@ export default function Home() {
               <input value={form.audience} onChange={(e) => set("audience", e.target.value)} placeholder="e.g. Heads of Sales at B2B SaaS startups" />
             </label>
             <label>
-              Campaign objective
-              <select value={form.objective} onChange={(e) => set("objective", e.target.value)}>
-                {Object.values(OBJECTIVES).map((o) => (
-                  <option key={o.id} value={o.id}>{o.label}</option>
-                ))}
-              </select>
-            </label>
-            <label>
               Link to the original content (optional)
               <input value={form.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} placeholder="https://" />
             </label>
@@ -234,7 +226,22 @@ export default function Home() {
               </label>
             )}
           </div>
-          <p className="muted">Hook leads with: {objective.hook_focus}</p>
+          <fieldset className="goals">
+            <legend>Goal</legend>
+            <div className="goal-row" role="radiogroup" aria-label="Goal">
+              {Object.values(OBJECTIVES).map((o) => (
+                <label key={o.id} className="goal">
+                  <input type="radio" name="goal" value={o.id} checked={form.objective === o.id} onChange={() => set("objective", o.id)} />
+                  <span className="goal-title">{o.ui.title}</span>
+                  <span className="goal-text">{o.ui.hook}. CTA: {o.ui.cta.toLowerCase()}.</span>
+                  <svg className="tick" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor" /><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </label>
+              ))}
+            </div>
+            <p className="goal-live" aria-live="polite">
+              {objective ? `${objective.ui.hook} · CTA: ${objective.ui.live_cta} · Metric: ${objective.ui.live_metric}` : "Pick a goal to see how the drafts will be written."}
+            </p>
+          </fieldset>
           <button className="primary" disabled={busy} onClick={buildPlan}>
             {busy ? "Reading your content…" : "Build brief and pick channels"}
           </button>
@@ -288,7 +295,7 @@ export default function Home() {
           <div className="row">
             <h2>3. Drafts</h2>
             <span className="spacer" />
-            <span className="muted">Objective: {objective.label}</span>
+            <span className="muted">Objective: {objective?.label}</span>
             <button className="ghost" onClick={() => setStep(2)}>Back</button>
           </div>
           <p className="muted">Nothing moves on until you approve it. A draft with a red flag cannot be approved.</p>
