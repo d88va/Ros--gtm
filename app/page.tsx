@@ -174,7 +174,7 @@ export default function Home() {
     <main className="page">
       <header className="top">
         <h1>Content Distribution Engine</h1>
-        <p className="banner">SIMULATED: nothing is ever posted to any platform.</p>
+        <p className="banner"><span className="dot" aria-hidden="true" />SIMULATED: nothing is ever posted to any platform.</p>
       </header>
 
       <ol className="steps">
