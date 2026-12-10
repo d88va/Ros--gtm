@@ -121,3 +121,10 @@ a code { color: var(--accent); }
 .goal:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .goal-live { margin: 12px 0 0; padding: 10px 14px; background: var(--accent-soft); color: var(--accent-ink); border-radius: 10px; font-weight: 500; }
 @media (max-width: 800px) { .goal-row { grid-template-columns: 1fr; } }
+
+/* Content field */
+.sample-row { margin: 8px 0 12px; }
+.sample-tag { color: #92400e; border-color: #f59e0b; background: #fef3c7; font-size: 14px; padding: 4px 12px; }
+.content-box { min-height: 18rem; resize: vertical; line-height: 1.5; }
+.wordcount { margin: -4px 0 16px; font-size: 15px; color: var(--muted); }
+.wordcount .warn { color: #92400e; font-weight: 600; }

@@ -45,6 +45,7 @@ export default function Home() {
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, Outcome | undefined>>({});
   const [log, setLog] = useState<LogRow[]>([]);
+  const [sampleLoaded, setSampleLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -58,6 +59,7 @@ export default function Home() {
     const data = await res.json();
     if (!res.ok) return setError(data.error || "Could not load the sample.");
     setForm((f) => ({ ...f, ...data }));
+    setSampleLoaded(true);
   }
 
   async function buildPlan() {
@@ -169,6 +171,7 @@ export default function Home() {
   }
 
   const objective = OBJECTIVES[form.objective];
+  const wordCount = form.content.trim() ? form.content.trim().split(/\s+/).length : 0;
 
   return (
     <main className="page">
@@ -196,16 +199,30 @@ export default function Home() {
 
       {step === 1 && (
         <section className="panel">
-          <div className="row">
-            <h2>1. Input</h2>
-            <span className="spacer" />
-            <button className="ghost" onClick={() => loadSample("saas")}>Load sample: SaaS report</button>
-            <button className="ghost" onClick={() => loadSample("logistics")}>Load sample: logistics article</button>
+          <h2>1. Input</h2>
+          <div className="row sample-row">
+            <button className="ghost" onClick={() => loadSample("saas")}>Load sample 1 (SaaS report)</button>
+            <button className="ghost" onClick={() => loadSample("logistics")}>Load sample 2 (logistics study)</button>
+            {sampleLoaded && <span className="tag sample-tag">Sample loaded, fictional data</span>}
           </div>
           <label>
             Content (article, transcript, report or post)
-            <textarea rows={12} value={form.content} onChange={(e) => set("content", e.target.value)} placeholder="Paste the original content here" />
+            <textarea
+              rows={12}
+              className="content-box"
+              value={form.content}
+              onChange={(e) => {
+                set("content", e.target.value);
+                setSampleLoaded(false);
+              }}
+              placeholder="Paste the original content here"
+            />
           </label>
+          <p className="wordcount" aria-live="polite">
+            {wordCount} {wordCount === 1 ? "word" : "words"}
+            {wordCount > 0 && wordCount < 150 && <span className="warn"> · Short content gives thin drafts</span>}
+            {wordCount > 6000 && <span className="warn"> · Very long, the AI may miss detail</span>}
+          </p>
           <div className="grid2">
             <label>
               Brand
