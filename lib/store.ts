@@ -54,10 +54,17 @@ export const emptyStore = (): Store => ({
 // Otherwise it lives in data/store.json for simple local runs.
 const useDb = () => Boolean(process.env.DATABASE_URL);
 
+let tablesReady = false;
+
 async function sql() {
   const { neon } = await import("@neondatabase/serverless");
   const q = neon(process.env.DATABASE_URL!);
-  await q`CREATE TABLE IF NOT EXISTS app_store (id integer PRIMARY KEY, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`;
+  if (!tablesReady) {
+    await q`CREATE TABLE IF NOT EXISTS app_store (id integer PRIMARY KEY, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`;
+    // Clicks and leads are separate rows, so many clicks at once can never overwrite each other.
+    await q`CREATE TABLE IF NOT EXISTS events (id bigserial PRIMARY KEY, kind text NOT NULL, code text NOT NULL, simulated boolean NOT NULL, at timestamptz NOT NULL DEFAULT now())`;
+    tablesReady = true;
+  }
   return q;
 }
 
@@ -99,4 +106,32 @@ export function updateStore(fn: (s: Store) => Store | void): Promise<Store> {
   });
   queue = run.catch(() => undefined);
   return run;
+}
+
+// ---- Clicks and leads (the tracking log). Metrics come ONLY from here. ----
+
+export async function addEvents(kind: "click" | "lead", code: string, simulated: boolean, count = 1): Promise<void> {
+  if (useDb()) {
+    const q = await sql();
+    await q`INSERT INTO events (kind, code, simulated) SELECT ${kind}, ${code}, ${simulated} FROM generate_series(1, ${count}::int)`;
+    return;
+  }
+  const at = new Date().toISOString();
+  await updateStore((s) => {
+    for (let i = 0; i < count; i++) (kind === "click" ? s.clicks : s.leads).push({ code, at, simulated });
+  });
+}
+
+export async function listEvents(): Promise<{ clicks: Click[]; leads: Lead[] }> {
+  if (useDb()) {
+    const q = await sql();
+    const rows = await q`SELECT kind, code, simulated, at FROM events`;
+    const toEvent = (r: Record<string, unknown>) => ({ code: String(r.code), simulated: Boolean(r.simulated), at: new Date(String(r.at)).toISOString() });
+    return {
+      clicks: rows.filter((r) => r.kind === "click").map(toEvent),
+      leads: rows.filter((r) => r.kind === "lead").map(toEvent),
+    };
+  }
+  const s = await readStore();
+  return { clicks: s.clicks, leads: s.leads };
 }

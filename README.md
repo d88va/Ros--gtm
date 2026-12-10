@@ -37,6 +37,6 @@ Who it is for: see `icp.md`. How it is judged: see `RUBRIC.md`.
 - Phase 0 setup: done
 - Phase 1 (Lv 1 Adapt): done. One asset becomes 3 channel-native drafts. Channels are chosen from the audience and objective.
 - Phase 2 (Lv 2 Approve and publish): done. The Cut flags unsupported numbers and quotes, over-length text, spam patterns and a missing CTA. Flagged drafts cannot be approved. Approved drafts get a tracking link and a suggested slot. Publishing is SIMULATED only.
-- Phase 3 (Lv 3 Track): not built yet. The tracking links (`/r/{code}`) start working then.
+- Phase 3 (Lv 3 Track): done. `/r/{code}` logs a REAL click and redirects. Results show real and simulated clicks and leads separately. The Advisor sees only totals counted in code and recommends one next action. With no clicks it recommends nothing, and with fewer than 5 real clicks it says to change nothing yet.
 
 Storage: Neon Postgres when `DATABASE_URL` is set, otherwise `data/store.json`.

@@ -72,3 +72,6 @@ button:disabled { cursor: not-allowed; }
 .calendar { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
 .calendar th, .calendar td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .calendar code { word-break: break-all; font-size: 13px; }
+td.sim { background: #fbfaf2; }
+.advice { border: 1px solid var(--line); border-radius: 8px; padding: 4px 14px; margin-top: 12px; background: #fff; }
+a code { color: var(--accent); }

@@ -8,6 +8,8 @@ import type { Asset, Brief } from "@/lib/store";
 type Plan = { brief: Brief; picks: { channelId: string; why: string }[]; usedDefault: boolean; dropped: number };
 type Draft = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; asset: Asset };
 type Edit = { hook: string; body: string; cta: string };
+type Result = { channelId: string; channelName: string; code: string; slot?: string; realClicks: number; simulatedClicks: number; realLeads: number; simulatedLeads: number };
+type Advice = { noData: true; message: string } | { noData?: false; action: string; reason: string; basedOnSimulatedOnly: boolean };
 type Row = { channelId: string; channelName: string; slot: string; code: string; url: string; targetUrl: string; requiresOptIn: boolean };
 
 const STEPS = ["Input", "Brief and channels", "Drafts", "Schedule", "Results"];
@@ -27,6 +29,8 @@ export default function Home() {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [edits, setEdits] = useState<Record<string, Edit | undefined>>({});
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [results, setResults] = useState<Result[] | null>(null);
+  const [advice, setAdvice] = useState<Advice | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -101,6 +105,47 @@ export default function Home() {
     }
   }
 
+  async function loadResults() {
+    setError("");
+    try {
+      const res = await fetch("/api/results", { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not load results.");
+      setResults(data.rows);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    }
+  }
+
+  async function goResults() {
+    setStep(5);
+    setAdvice(null);
+    await loadResults();
+  }
+
+  async function simulate(code: string, kind: "clicks" | "lead") {
+    setError("");
+    try {
+      await callApi("/api/simulate", { code, kind });
+      setAdvice(null);
+      await loadResults();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    }
+  }
+
+  async function getAdvice() {
+    setBusy(true);
+    setError("");
+    try {
+      setAdvice(await callApi<Advice>("/api/advise", {}));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const objective = OBJECTIVES[form.objective];
 
   return (
@@ -114,7 +159,7 @@ export default function Home() {
         {STEPS.map((name, i) => {
           const n = i + 1;
           const reachable =
-            n === 1 || (n === 2 && !!plan) || (n === 3 && !!plan && Object.keys(drafts).length > 0) || (n === 4 && approvedCount > 0);
+            n === 1 || (n === 2 && !!plan) || (n === 3 && !!plan && Object.keys(drafts).length > 0) || (n === 4 && approvedCount > 0) || (n === 5 && !!rows);
           return (
             <li key={name} className={`${step === n ? "current" : ""} ${reachable ? "" : "off"}`}>
               <button disabled={!reachable} onClick={() => setStep(n)}>
@@ -348,7 +393,66 @@ export default function Home() {
                   ))}
                 </tbody>
               </table>
-              <p className="muted small">Tracking results (step 5) arrive in Phase 3. The links above start working then.</p>
+              <p className="muted small">Opening a link above records a REAL click and redirects. Results are on the next step.</p>
+              <button className="primary" onClick={goResults}>See results</button>
+            </>
+          )}
+        </section>
+      )}
+      {step === 5 && (
+        <section className="panel">
+          <div className="row">
+            <h2>5. Results</h2>
+            <span className="spacer" />
+            <button className="ghost" onClick={loadResults}>Refresh</button>
+            <button className="ghost" onClick={() => setStep(4)}>Back to schedule</button>
+          </div>
+          <p className="sim-banner">Real and simulated numbers are counted and shown separately. Simulated numbers are demo data, not real results.</p>
+          {!results && <p className="muted">Loading…</p>}
+          {results && results.length === 0 && <p className="muted">No tracking links yet. Create the schedule in step 4 first.</p>}
+          {results && results.length > 0 && (
+            <>
+              <table className="calendar">
+                <thead>
+                  <tr>
+                    <th>Channel (lead source)</th><th>Tracking link</th>
+                    <th>Real clicks</th><th>Simulated clicks</th><th>Real leads</th><th>Simulated leads</th><th>Demo tools</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {results.map((r) => {
+                    const url = rows?.find((x) => x.code === r.code)?.url;
+                    return (
+                      <tr key={r.code}>
+                        <td>{r.channelName}</td>
+                        <td>{url ? <a href={url} target="_blank" rel="noreferrer"><code>/r/{r.code}</code></a> : <code>/r/{r.code}</code>}</td>
+                        <td><strong>{r.realClicks}</strong></td>
+                        <td className="sim">{r.simulatedClicks} <span className="tag">simulated</span></td>
+                        <td><strong>{r.realLeads}</strong></td>
+                        <td className="sim">{r.simulatedLeads} <span className="tag">simulated</span></td>
+                        <td>
+                          <button className="ghost" onClick={() => simulate(r.code, "clicks")}>Simulate 10 clicks</button>{" "}
+                          <button className="ghost" onClick={() => simulate(r.code, "lead")}>Log a lead (simulated)</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <p className="muted small">
+                Clicking a tracking link above records a real click. Links record clicks only: a phone call, a WhatsApp reply or a walk-in
+                can&apos;t be traced to a channel.
+              </p>
+              <h3>Next action</h3>
+              <button className="primary" disabled={busy} onClick={getAdvice}>{busy ? "Thinking…" : "Recommend next action"}</button>
+              {advice && advice.noData && <p className="note">{advice.message}</p>}
+              {advice && !advice.noData && (
+                <div className="advice">
+                  {advice.basedOnSimulatedOnly && <p className="sim-banner">Based on SIMULATED data only. Illustrative, not a real result.</p>}
+                  <p><strong>{advice.action}</strong></p>
+                  <p>{advice.reason}</p>
+                </div>
+              )}
             </>
           )}
         </section>
