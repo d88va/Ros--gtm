@@ -9,6 +9,7 @@ import type { Asset, Brief, LogRow } from "@/lib/store";
 import Marked, { flagTerms } from "./Marked";
 import ReviewPanel, { type Outcome } from "./ReviewPanel";
 import ChannelIcon, { GoalIcon } from "./ChannelIcon";
+import Headline from "./Headline";
 import { CheckCircle2, AlertTriangle, Lock } from "lucide-react";
 import { motion, MotionConfig } from "framer-motion";
 import { Dots, PopCheck, CopyLink, GrowBar } from "./Motion";
@@ -237,7 +238,8 @@ export default function Home() {
       {step === 1 && (
         <div className="input-layout">
         <section className="panel">
-          <h2>1. Input</h2>
+          <Headline />
+          <h2 className="step-title">1. Input</h2>
           <div className="row sample-row">
             <button className="ghost" onClick={() => loadSample("saas")}>Load sample 1 (SaaS report)</button>
             <button className="ghost" onClick={() => loadSample("logistics")}>Load sample 2 (logistics study)</button>

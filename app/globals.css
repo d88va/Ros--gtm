@@ -249,3 +249,11 @@ button { transition: transform 0.15s ease, box-shadow 0.15s ease, background-col
   .dots span { animation: none; opacity: 0.8; }
   * { scroll-behavior: auto !important; }
 }
+
+/* Playful headline */
+.panel h2.hero { font-size: clamp(28px, 5vw, 40px); line-height: 1.2; margin: 4px 0 18px; color: var(--ink); }
+.hero .word { display: inline-block; white-space: nowrap; }
+.hero .ch { display: inline-block; position: relative; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: transform 0.15s ease; }
+.hero .burst-dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .hero .ch:hover { transform: translateY(-4px); } }
+.panel h2.step-title { font-size: 16px; color: var(--muted); margin-bottom: 8px; }
