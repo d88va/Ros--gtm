@@ -1,5 +1,9 @@
 import "./globals.css";
 import type { ReactNode } from "react";
+import { Fraunces } from "next/font/google";
+
+// The serif is used for headings only. Everything else uses the system sans-serif.
+const serif = Fraunces({ subsets: ["latin"], variable: "--serif", weight: ["500"] });
 
 export const metadata = {
   title: "Content Distribution Engine",
@@ -8,7 +12,7 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={serif.variable}>
       <body>{children}</body>
     </html>
   );
