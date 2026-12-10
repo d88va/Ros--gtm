@@ -1,0 +1,235 @@
+{
+  "_meta": {
+    "version": "2",
+    "source": "channel-playbooks.md v2",
+    "note": "Word limits and scores are team rules and assumptions, not platform limits. The AI writes {{tracking_link}}, {{brand}}, {{cta_url}}; code replaces them. The AI never writes a real URL."
+  },
+
+  "objectives": {
+    "leads": { "hook_leads_with": "the buyer's pain", "cta_intent": "book or start", "metric": "clicks and sign-ups per tracking link" },
+    "awareness": { "hook_leads_with": "the core idea", "cta_intent": "read the full piece", "metric": "clicks and engagement per tracking link" },
+    "list": { "hook_leads_with": "the reader's gain", "cta_intent": "subscribe", "metric": "sign-ups per tracking link" }
+  },
+
+  "selection": {
+    "base_scores": {
+      "linkedin":    { "leads": 3, "awareness": 3, "list": 2 },
+      "email":       { "leads": 3, "awareness": 1, "list": 3 },
+      "community":   { "leads": 2, "awareness": 3, "list": 1 },
+      "short_video": { "leads": 1, "awareness": 3, "list": 1 },
+      "whatsapp":    { "leads": 2, "awareness": 1, "list": 2 }
+    },
+    "audience_bonuses": [
+      { "keywords": ["founder", "cxo", "ceo", "head of", "manager", "b2b buyer", "director", "vp"], "channel": "linkedin", "add": 2 },
+      { "keywords": ["developer", "engineer", "operator", "practitioner"], "channel": "community", "add": 2 },
+      { "keywords": ["existing customers", "subscribers", "our list", "clients"], "channel": "email", "add": 2 },
+      { "keywords": ["business owner", "sme", "dealer", "distributor", "msme"], "channel": "whatsapp", "add": 2 },
+      { "keywords": ["student", "young professional", "mobile-first", "visual"], "channel": "short_video", "add": 2 }
+    ],
+    "penalties": [
+      { "condition": "content_mostly_tables_or_legal", "channel": "short_video", "add": -2 }
+    ],
+    "pick": { "top_n": 3, "include_4th_if_within": 1 },
+    "tie_break_order": ["linkedin", "email", "community", "short_video", "whatsapp"]
+  },
+
+  "hook_types": {
+    "stat": { "pattern": "Lead with one exact number from the source", "objectives": ["awareness", "leads"] },
+    "pain": { "pattern": "Name the reader's problem in their words", "objectives": ["leads"] },
+    "contrarian": { "pattern": "Challenge a common belief using the source's finding", "objectives": ["awareness"] },
+    "gain": { "pattern": "State what the reader gets", "objectives": ["list"] },
+    "question": { "pattern": "Ask the group a real question the source answers", "objectives": ["leads", "awareness", "list"], "channels_only": ["community"] },
+    "before_after": { "pattern": "Most teams do X. The data says Y.", "objectives": ["leads", "awareness"] }
+  },
+  "hook_rule": "Each channel in a run must use a different hook type. Hooks may only use numbers or claims found in the source.",
+
+  "global_checks": {
+    "numbers_in_source": true,
+    "quotes_in_source": true,
+    "exactly_one_tracking_link": true,
+    "banned_phrases": ["excited to share", "game-changer", "game changer", "revolutionary", "guaranteed", "act now", "100%", "in today's world", "!!!"],
+    "no_all_caps_words_min_length": 4,
+    "hook_max_word_overlap": 0.6,
+    "simulated_label_text": "SIMULATED",
+    "on_fail": "flag_and_block_approval"
+  },
+
+  "channels": {
+    "linkedin": {
+      "name": "LinkedIn",
+      "format": "text post",
+      "reason_template": "{{audience}} read LinkedIn for work, so the core idea reaches them where they already look.",
+      "allowed_hooks": ["stat", "contrarian", "before_after", "pain"],
+      "structure": [
+        "Hook line, alone, under 15 words",
+        "Core idea in 2 to 3 short lines",
+        "One proof point copied exactly from the source",
+        "So-what for the reader in 1 to 2 lines",
+        "CTA line with {{tracking_link}}"
+      ],
+      "cta": {
+        "leads": "If {{pain}} sounds familiar, {{cta_label}}: {{tracking_link}}",
+        "awareness": "Full {{content_type}} here: {{tracking_link}}",
+        "list": "We send one of these every {{cadence}}. Subscribe: {{tracking_link}}"
+      },
+      "checks": {
+        "min_words": 120,
+        "max_words": 200,
+        "first_line_max_words": 15,
+        "max_lines_per_paragraph": 2,
+        "max_hashtags": 3,
+        "hashtags_only_at_end": true,
+        "mentions_only_if_in_source": true
+      },
+      "labels": [],
+      "utm": { "source": "linkedin", "medium": "social" },
+      "sequence_day": 1
+    },
+
+    "email": {
+      "name": "Email newsletter",
+      "format": "subject + preview + body",
+      "reason_template": "An owned list reaches people who already opted in, so it's the most direct route to {{objective}}.",
+      "allowed_hooks": ["pain", "gain", "stat"],
+      "structure": [
+        "Subject line",
+        "Preview line that adds new info and never repeats the subject",
+        "Opener: why this matters now, 1 line",
+        "Exactly 3 key points as bullets",
+        "One proof point copied exactly from the source",
+        "One CTA button label with {{tracking_link}}",
+        "Sign-off: sender name from brand input, else 'The {{brand}} team'. Never invent a name."
+      ],
+      "cta": {
+        "leads": "Button: Book a walkthrough (or Start your trial) -> {{tracking_link}}",
+        "awareness": "Button: Read the full {{content_type}} -> {{tracking_link}}",
+        "list": "Know someone who'd want this? They can subscribe here: {{tracking_link}}"
+      },
+      "checks": {
+        "subject_max_words": 8,
+        "subject_no_exclamation": true,
+        "preview_max_overlap_with_subject": 0.5,
+        "min_words": 150,
+        "max_words": 250,
+        "bullets_exact": 3,
+        "cta_count_exact": 1
+      },
+      "labels": ["Draft for opted-in list only"],
+      "utm": { "source": "newsletter", "medium": "email" },
+      "sequence_day": 2
+    },
+
+    "community": {
+      "name": "Communities (Slack groups, founder groups, forums)",
+      "format": "discussion post",
+      "reason_template": "{{audience}} ask peers for advice in communities, so a useful post earns trust before any link.",
+      "allowed_hooks": ["question", "contrarian", "stat"],
+      "structure": [
+        "Insight or question to the group, no brand name",
+        "2 to 3 takeaways useful without clicking",
+        "One proof point copied exactly from the source",
+        "Soft link: 'Full data here if useful: {{tracking_link}}'",
+        "Invite replies: 'Curious what others are seeing.'"
+      ],
+      "cta": {
+        "leads": "Full data here if useful: {{tracking_link}}",
+        "awareness": "Full {{content_type}}: {{tracking_link}}",
+        "list": "We write about this every {{cadence}}: {{tracking_link}}"
+      },
+      "checks": {
+        "min_words": 80,
+        "max_words": 150,
+        "max_brand_mentions": 1,
+        "brand_not_in_first_line": true,
+        "extra_banned_phrases": ["book a demo", "sign up now", "limited offer"]
+      },
+      "labels": ["Check this community's self-promotion rules before posting."],
+      "utm": { "source": "community", "medium": "community" },
+      "sequence_day": 3
+    },
+
+    "short_video": {
+      "name": "Short video (Reels, Shorts, LinkedIn video)",
+      "format": "script table: time | spoken | on-screen text, plus caption",
+      "reason_template": "The core idea fits in under a minute, and {{audience}} scroll short video on mobile, so it reaches people who won't read the full piece.",
+      "allowed_hooks": ["stat", "contrarian", "before_after"],
+      "structure": [
+        "0-3s: hook, spoken and on screen",
+        "3-15s: the problem in one line",
+        "15-45s: max 3 beats from the source, one idea each",
+        "45-60s: CTA, spoken and on screen",
+        "Caption: 1 to 2 lines with {{tracking_link}}"
+      ],
+      "cta": {
+        "leads": "Link below to book a demo. {{tracking_link}}",
+        "awareness": "Full {{content_type}} linked below. {{tracking_link}}",
+        "list": "Link below to get these every {{cadence}}. {{tracking_link}}"
+      },
+      "checks": {
+        "min_spoken_words": 75,
+        "max_spoken_words": 150,
+        "max_beats": 3,
+        "hook_requires_onscreen_text": true
+      },
+      "labels": ["Use only footage, music and images the brand owns or is licensed to use."],
+      "results_note": "The link lives only in the caption, so clicks will be lower than views.",
+      "utm": { "source": "shortvideo", "medium": "video" },
+      "sequence_day": 4
+    },
+
+    "whatsapp": {
+      "name": "WhatsApp (opted-in contacts only)",
+      "format": "broadcast message",
+      "reason_template": "{{audience}} use WhatsApp daily for business, and opted-in contacts read short updates there faster than email.",
+      "allowed_hooks": ["gain", "pain", "stat"],
+      "structure": [
+        "One-line hook: what this is and why it's useful",
+        "2 to 3 key points, one line each",
+        "One CTA with {{tracking_link}}",
+        "Opt-out: 'Reply STOP to stop these updates.'"
+      ],
+      "cta": {
+        "leads": "Want a quick call on this? Book here: {{tracking_link}}",
+        "awareness": "Full details: {{tracking_link}}",
+        "list": "Get these every {{cadence}}: {{tracking_link}}"
+      },
+      "checks": {
+        "min_words": 40,
+        "max_words": 80,
+        "max_emoji": 1,
+        "requires_text": "Reply STOP to stop these updates.",
+        "banned_phrases": ["dear sir", "dear madam", "dear sir/madam"]
+      },
+      "labels": ["For opted-in contacts only. The engine never builds a contact list."],
+      "results_note": "Replies and calls can't be traced by a link.",
+      "utm": { "source": "whatsapp", "medium": "messaging" },
+      "sequence_day": 5
+    }
+  },
+
+  "tracking": {
+    "utm_campaign": "slug of the content title",
+    "utm_content": "objective",
+    "metric_labels": ["real", "simulated"],
+    "never_mix_real_and_simulated": true,
+    "untrackable_note": "Links can't see phone calls, WhatsApp replies or walk-ins."
+  },
+
+  "sequence": {
+    "advisor_review_day": 8,
+    "rule": "Only picked channels appear. Keep this order and compress the days.",
+    "note": "Planning defaults, not proven best posting times."
+  },
+
+  "advisor": {
+    "min_real_clicks_total": 5,
+    "rules": [
+      { "if": "one channel has most clicks and most leads", "recommend": "Post a second piece there next and repeat the winning hook type." },
+      { "if": "channel has high clicks and zero leads", "recommend": "Keep the channel, change the CTA to a leads offer." },
+      { "if": "channel has zero clicks", "recommend": "Rewrite the hook with a different hook type, or drop the channel next run." },
+      { "if": "all channels under min_real_clicks_total real clicks", "recommend": "Not enough data yet. Don't change anything." },
+      { "if": "only simulated data", "recommend": "Simulated data. Recommendation is illustrative only." }
+    ],
+    "output_rule": "One recommendation per run. Quote the actual numbers used. Never invent a benchmark."
+  }
+}

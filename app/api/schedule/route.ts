@@ -1,6 +1,5 @@
 // Publisher (SIMULATED). For each approved asset: a tracking code and link, plus a suggested posting slot.
 // Nothing is posted anywhere. No platform API is ever called.
-import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { getChannel } from "@/lib/config";
 import { updateStore, type Link } from "@/lib/store";
@@ -24,21 +23,21 @@ export async function POST(req: Request) {
   try {
     const origin = process.env.BASE_URL || new URL(req.url).origin;
     let rows: unknown[] = [];
+    let review = "";
 
     await updateStore((s) => {
-      const approved = s.assets.filter((a) => a.status === "approved");
+      // Playbook rule: only picked (and approved) channels appear, in the playbook's sequence order, with the days compressed.
+      const approved = s.assets
+        .filter((a) => a.status === "approved")
+        .sort((a, b) => (getChannel(a.channelId)?.sequence_day ?? 99) - (getChannel(b.channelId)?.sequence_day ?? 99));
       if (approved.length === 0) throw new Error("Approve at least one draft first.");
-      const target = s.submission?.sourceUrl?.trim() || `${origin}/landing`;
 
       approved.forEach((asset, i) => {
-        let link = s.links.find((l) => l.channelId === asset.channelId);
-        if (!link) {
-          link = { code: randomBytes(4).toString("hex"), channelId: asset.channelId, targetUrl: target };
-          s.links.push(link);
-        }
-        link.targetUrl = target;
+        const link = s.links.find((l) => l.channelId === asset.channelId);
+        if (!link) throw new Error("A tracking link is missing. Build the brief again from step 1.");
         link.slot = slotFor(i, asset.channelId);
       });
+      review = slotFor(approved.length + 2, "linkedin").replace(/, \d\d:\d\d IST/, "");
 
       rows = approved.map((asset) => {
         const link = s.links.find((l) => l.channelId === asset.channelId) as Link;
@@ -51,10 +50,11 @@ export async function POST(req: Request) {
           url: `${origin}/r/${link.code}`,
           targetUrl: link.targetUrl,
           requiresOptIn: channel.requires_opt_in,
+          labels: channel.labels,
         };
       });
     });
-    return NextResponse.json({ rows });
+    return NextResponse.json({ rows, review });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Something went wrong." }, { status: 400 });
   }

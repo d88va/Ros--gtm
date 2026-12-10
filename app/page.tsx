@@ -3,17 +3,25 @@
 import { useState } from "react";
 import { CHANNELS, OBJECTIVES } from "@/lib/config";
 import { runCut } from "@/lib/cut";
+import { resolveText } from "@/lib/render";
 import type { Asset, Brief } from "@/lib/store";
 
-type Plan = { brief: Brief; picks: { channelId: string; why: string }[]; usedDefault: boolean; dropped: number };
+type Plan = {
+  brief: Brief;
+  picks: { channelId: string; why: string; hookType: string }[];
+  dropped: number;
+  noAudienceMatch: boolean;
+  hooksRepeat: boolean;
+  links: { channelId: string; code: string; url: string }[];
+};
 type Draft = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; asset: Asset };
 type Edit = { hook: string; body: string; cta: string };
 type Result = { channelId: string; channelName: string; code: string; slot?: string; realClicks: number; simulatedClicks: number; realLeads: number; simulatedLeads: number };
 type Advice = { noData: true; message: string } | { noData?: false; action: string; reason: string; basedOnSimulatedOnly: boolean };
-type Row = { channelId: string; channelName: string; slot: string; code: string; url: string; targetUrl: string; requiresOptIn: boolean };
+type Row = { channelId: string; channelName: string; slot: string; code: string; url: string; targetUrl: string; requiresOptIn: boolean; labels: string[] };
 
 const STEPS = ["Input", "Brief and channels", "Drafts", "Schedule", "Results"];
-const emptyForm = { content: "", brand: "", audience: "", objective: "leads", sourceUrl: "" };
+const emptyForm = { content: "", brand: "", audience: "", objective: "leads", sourceUrl: "", cadence: "" };
 
 async function callApi<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -29,6 +37,8 @@ export default function Home() {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [edits, setEdits] = useState<Record<string, Edit | undefined>>({});
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [review, setReview] = useState("");
+  const [notes, setNotes] = useState<{ notes: string[]; untrackable: string }>({ notes: [], untrackable: "" });
   const [results, setResults] = useState<Result[] | null>(null);
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -96,8 +106,9 @@ export default function Home() {
     setBusy(true);
     setError("");
     try {
-      const res = await callApi<{ rows: Row[] }>("/api/schedule", {});
+      const res = await callApi<{ rows: Row[]; review: string }>("/api/schedule", {});
       setRows(res.rows);
+      setReview(res.review);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
@@ -112,6 +123,7 @@ export default function Home() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not load results.");
       setResults(data.rows);
+      setNotes({ notes: data.notes ?? [], untrackable: data.untrackable ?? "" });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     }
@@ -205,6 +217,12 @@ export default function Home() {
               Link to the original content (optional)
               <input value={form.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} placeholder="https://" />
             </label>
+            {form.objective === "list" && (
+              <label>
+                How often you publish (optional, e.g. &quot;month&quot;)
+                <input value={form.cadence} onChange={(e) => set("cadence", e.target.value)} placeholder="If empty, the drafts won't mention a schedule" />
+              </label>
+            )}
           </div>
           <p className="muted">Hook leads with: {objective.hook_focus}</p>
           <button className="primary" disabled={busy} onClick={buildPlan}>
@@ -235,19 +253,22 @@ export default function Home() {
             <p className="muted">{plan.dropped} proof point(s) were dropped because their quote was not found in the source.</p>
           )}
           <h3>Chosen channels</h3>
-          {plan.usedDefault && (
-            <p className="note">No channel matched this audience closely, so the default set (LinkedIn, email, short video) was used.</p>
+          {plan.noAudienceMatch && (
+            <p className="note">No audience keyword matched any channel bonus, so channels were chosen from the objective&apos;s base scores alone.</p>
+          )}
+          {plan.hooksRepeat && (
+            <p className="note">These channels could not all get a different hook type for this objective, so one hook type repeats.</p>
           )}
           <ul>
             {plan.picks.map((p) => (
               <li key={p.channelId}>
-                <strong>{CHANNELS.find((c) => c.id === p.channelId)?.name}</strong>: {p.why}
+                <strong>{CHANNELS.find((c) => c.id === p.channelId)?.name}</strong> <span className="tag">hook: {p.hookType}</span> {p.why}
               </li>
             ))}
           </ul>
           <div className="row">
             <button className="ghost" onClick={() => setStep(1)}>Back</button>
-            <button className="primary" onClick={writeAll}>Write 3 drafts</button>
+            <button className="primary" onClick={writeAll}>Write {plan.picks.length} drafts</button>
           </div>
         </section>
       )}
@@ -268,13 +289,17 @@ export default function Home() {
               const asset = d?.state === "ready" ? d.asset : null;
               const editing = edits[p.channelId];
               const shown = editing ?? asset;
-              const flags = shown ? runCut(shown, channel, form.content) : [];
+              const url = plan.links.find((l) => l.channelId === p.channelId)?.url;
+              const otherHooks = Object.entries(drafts).flatMap(([id, d]) => (id !== p.channelId && d.state === "ready" ? [d.asset.hook] : []));
+              const flags = shown ? runCut(shown, channel, form.content, { brand: form.brand, otherHooks }) : [];
+              const show = (t: string) => resolveText(t, form.brand, url);
               const status = asset?.status ?? "draft";
               return (
                 <article key={p.channelId} className={`card ${status}`}>
                   <div className="row">
                     <h3>{channel.name}</h3>
                     <span className="spacer" />
+                    <span className="tag">hook: {p.hookType}</span>
                     <span className={`tag ${status}`}>{status === "draft" ? "Draft" : status === "approved" ? "Approved" : "Rejected"}</span>
                   </div>
                   <p className="muted small">{p.why}</p>
@@ -297,6 +322,7 @@ export default function Home() {
                             Body
                             <textarea rows={8} value={editing.body} onChange={(e) => setEdits((x) => ({ ...x, [p.channelId]: { ...editing, body: e.target.value } }))} />
                           </label>
+                          <p className="muted small">Placeholders like {"{{tracking_link}}"} and {"{{brand}}"} are filled in automatically. Keep exactly one {"{{tracking_link}}"}.</p>
                           <label className="small">
                             Call to action
                             <input value={editing.cta} onChange={(e) => setEdits((x) => ({ ...x, [p.channelId]: { ...editing, cta: e.target.value } }))} />
@@ -305,15 +331,17 @@ export default function Home() {
                       ) : (
                         <>
                           <div className="label">{channel.id === "email" ? "Subject line" : "Hook"}</div>
-                          <p className="hook">{shown.hook}</p>
+                          <p className="hook">{show(shown.hook)}</p>
                           <div className="label">Body</div>
-                          <p className="body">{shown.body}</p>
+                          <p className="body">{show(shown.body)}</p>
                           <div className="label">Call to action</div>
-                          <p className="cta">{shown.cta}</p>
+                          <p className="cta">{show(shown.cta)}</p>
                         </>
                       )}
                       <p className="muted small">
-                        {shown.hook.length + shown.body.length + shown.cta.length} / {channel.max_chars} characters
+                        {(shown.hook + " " + shown.body + " " + shown.cta).replaceAll("{{tracking_link}}", "").split(/\s+/).filter(Boolean).length} words
+                        {typeof channel.checks.min_words === "number" && ` (target ${channel.checks.min_words} to ${channel.checks.max_words})`}
+                        {typeof channel.checks.min_spoken_words === "number" && ` (spoken target ${channel.checks.min_spoken_words} to ${channel.checks.max_spoken_words})`}
                       </p>
                       {flags.length > 0 && (
                         <ul className="flags">
@@ -343,8 +371,7 @@ export default function Home() {
                       </div>
                     </>
                   )}
-                  <p className="muted small">{channel.platform_note}</p>
-                  {channel.requires_opt_in && <p className="note small">Draft for opted-in contacts only.</p>}
+                  {channel.labels.map((l) => <p key={l} className="note small">{l}</p>)}
                 </article>
               );
             })}
@@ -384,13 +411,18 @@ export default function Home() {
                     <tr key={r.code}>
                       <td>
                         {r.channelName}
-                        {r.requiresOptIn && <div className="muted small">Opted-in contacts only</div>}
+                        {r.labels.map((l) => <div key={l} className="muted small">{l}</div>)}
                       </td>
                       <td>{r.slot}</td>
                       <td><code>{r.url}</code></td>
                       <td>Simulated: not posted</td>
                     </tr>
                   ))}
+                  <tr>
+                    <td>Advisor review</td>
+                    <td>{review}</td>
+                    <td colSpan={2} className="muted">Open the Results step and ask for a recommendation. Posting days are planning defaults, not proven best times.</td>
+                  </tr>
                 </tbody>
               </table>
               <p className="muted small">Opening a link above records a REAL click and redirects. Results are on the next step.</p>
@@ -443,6 +475,8 @@ export default function Home() {
                 Clicking a tracking link above records a real click. Links record clicks only: a phone call, a WhatsApp reply or a walk-in
                 can&apos;t be traced to a channel.
               </p>
+              {notes.notes.map((n) => <p key={n} className="muted small">{n}</p>)}
+              {notes.untrackable && <p className="muted small">{notes.untrackable}</p>}
               <h3>Next action</h3>
               <button className="primary" disabled={busy} onClick={getAdvice}>{busy ? "Thinking…" : "Recommend next action"}</button>
               {advice && advice.noData && <p className="note">{advice.message}</p>}

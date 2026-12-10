@@ -1,30 +1,51 @@
-// Channel Picker. Plain code, no AI. Scores each channel, picks the top 3.
-import { CHANNELS, type Channel } from "./config";
+// Channel Picker. Plain code, no AI. Scores follow the v2 playbook: base score for the objective,
+// plus audience keyword bonuses, minus penalties. Top 3, plus a 4th if it is within 1 point of the 3rd.
+import { CHANNELS, SELECTION, type Channel } from "./config";
 
-export type PickResult = { channels: Channel[]; usedDefault: boolean };
+export type PickResult = {
+  channels: Channel[];
+  noAudienceMatch: boolean; // no audience keyword matched any channel bonus
+  scores: Record<string, number>;
+};
 
-const DEFAULT_IDS = ["linkedin", "email", "short_video"];
+// Rough check for content that is mostly tables or legal text (short video is a poor fit for it).
+function mostlyTablesOrLegal(content: string): boolean {
+  const lines = content.split("\n").filter((l) => l.trim());
+  if (lines.length === 0) return false;
+  const tableLines = lines.filter((l) => l.trim().startsWith("|")).length;
+  const legalWords = (content.match(/\b(hereinafter|whereas|pursuant|notwithstanding|indemnif\w+|clause)\b/gi) ?? []).length;
+  return tableLines / lines.length > 0.3 || legalWords >= 5;
+}
 
-export function pickChannels(audience: string, objective: string): PickResult {
+export function pickChannels(audience: string, objective: string, content: string): PickResult {
   const text = audience.toLowerCase();
+  let anyBonus = false;
 
-  const scored = CHANNELS.map((channel, index) => {
-    const tagHits = channel.audience_tags.filter((tag) => text.includes(tag.toLowerCase())).length;
-    // best_for_objectives is ordered: first = strongest fit (3 points), then 2, then 1.
-    const rank = channel.best_for_objectives.indexOf(objective);
-    const objectiveFit = rank === -1 ? 0 : Math.max(1, 3 - rank);
-    // Audience match is capped at 3 so it can't drown out the objective.
-    return { channel, index, tagHits, score: Math.min(tagHits, 3) + objectiveFit };
-  });
+  const scores: Record<string, number> = {};
+  for (const channel of CHANNELS) scores[channel.id] = SELECTION.base_scores[channel.id]?.[objective] ?? 0;
 
-  // Nothing in the audience matched any channel's tags: use the default trio and say so.
-  if (scored.every((s) => s.tagHits === 0)) {
-    const channels = DEFAULT_IDS.map((id) => CHANNELS.find((c) => c.id === id)).filter(
-      (c): c is Channel => Boolean(c)
-    );
-    return { channels, usedDefault: true };
+  for (const b of SELECTION.audience_bonuses) {
+    if (b.keywords.some((k) => text.includes(k.toLowerCase()))) {
+      scores[b.channel] = (scores[b.channel] ?? 0) + b.add;
+      anyBonus = true;
+    }
+  }
+  for (const p of SELECTION.penalties) {
+    if (p.condition === "content_mostly_tables_or_legal" && mostlyTablesOrLegal(content)) {
+      scores[p.channel] = (scores[p.channel] ?? 0) + p.add;
+    }
   }
 
-  scored.sort((a, b) => b.score - a.score || a.index - b.index);
-  return { channels: scored.slice(0, 3).map((s) => s.channel), usedDefault: false };
+  const order = SELECTION.tie_break_order;
+  const ranked = CHANNELS.map((c) => c)
+    .sort((a, b) => scores[b.id] - scores[a.id] || order.indexOf(a.id) - order.indexOf(b.id));
+
+  const { top_n, include_4th_if_within } = SELECTION.pick;
+  const picked = ranked.slice(0, top_n);
+  const fourth = ranked[top_n];
+  if (fourth && scores[picked[top_n - 1].id] - scores[fourth.id] <= include_4th_if_within) picked.push(fourth);
+
+  // Show in the playbook's posting sequence order.
+  picked.sort((a, b) => a.sequence_day - b.sequence_day);
+  return { channels: picked, noAudienceMatch: !anyBonus, scores };
 }

@@ -27,7 +27,10 @@ export async function POST(req: Request) {
       asset.cta = cta!;
       asset.status = "draft"; // any edit sends it back for approval
     }
-    asset.flags = runCut(asset, channel, store.submission.content);
+    asset.flags = runCut(asset, channel, store.submission.content, {
+      brand: store.submission.brand,
+      otherHooks: store.assets.filter((a) => a.channelId !== channelId).map((a) => a.hook),
+    });
 
     if (action === "approve") {
       if (asset.flags.length > 0) throw new Error("Fix the flagged problems before approving.");

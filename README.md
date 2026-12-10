@@ -28,7 +28,7 @@ Who it is for: see `icp.md`. How it is judged: see `RUBRIC.md`.
 
 - `app/` the page (Next.js)
 - `config/objectives.json` the three objectives (leads, awareness, list)
-- `config/channels.json` the channel playbooks. Edit these to change behaviour, no code needed
+- `config/playbook.json` the channel playbook (v2): channel scores, hook types, structure, checks, CTAs, UTMs, advisor rules. Edit it to change behaviour, no code needed
 - `lib/store.ts` reads and writes `data/store.json` (the only storage)
 - `samples/` two FICTIONAL sample articles for testing (a SaaS report and a logistics article)
 
@@ -37,6 +37,7 @@ Who it is for: see `icp.md`. How it is judged: see `RUBRIC.md`.
 - Phase 0 setup: done
 - Phase 1 (Lv 1 Adapt): done. One asset becomes 3 channel-native drafts. Channels are chosen from the audience and objective.
 - Phase 2 (Lv 2 Approve and publish): done. The Cut flags unsupported numbers and quotes, over-length text, spam patterns and a missing CTA. Flagged drafts cannot be approved. Approved drafts get a tracking link and a suggested slot. Publishing is SIMULATED only.
+- Playbook v2: integrated. Channels are scored from the playbook (3, or 4 if the 4th is within 1 point). Each channel gets a different hook type. Drafts carry one {{tracking_link}} that code fills in, with UTM tags. The Cut applies each channel's word, structure and style checks.
 - Phase 3 (Lv 3 Track): done. `/r/{code}` logs a REAL click and redirects. Results show real and simulated clicks and leads separately. The Advisor sees only totals counted in code and recommends one next action. With no clicks it recommends nothing, and with fewer than 5 real clicks it says to change nothing yet.
 
 Storage: Neon Postgres when `DATABASE_URL` is set, otherwise `data/store.json`.

@@ -8,6 +8,7 @@ export type Submission = {
   audience: string;
   objective: string;
   sourceUrl?: string;
+  cadence?: string; // how often the brand publishes (used only by the "grow a list" objective)
 };
 export type Brief = {
   coreIdea: string;
@@ -15,7 +16,7 @@ export type Brief = {
   audiencePain: string;
   goal: string;
 };
-export type ChannelPick = { channelId: string; why: string };
+export type ChannelPick = { channelId: string; why: string; hookType?: string };
 export type Asset = {
   channelId: string;
   hook: string;
