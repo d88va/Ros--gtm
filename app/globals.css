@@ -197,3 +197,16 @@ mark { background: #fde68a; color: #7c2d12; border-radius: 3px; padding: 0 2px; 
 .exclude legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
 .exclude .switch { margin-bottom: 8px; }
 .help.warn { color: #92400e; font-weight: 600; }
+
+/* Phone width: tables become stacked cards, small targets grow to 44px */
+.log summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 14px; }
+@media (max-width: 700px) {
+  .chip { min-height: 44px; }
+  .calendar, .calendar tbody, .calendar tr, .calendar td { display: block; width: 100%; }
+  .calendar thead { display: none; }
+  .calendar tr { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-top: 12px; }
+  .calendar td { border: 0; padding: 4px 0; }
+  .calendar td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; color: var(--muted, #7a5a66); font-weight: 600; }
+  .calendar td[colspan] { display: block; }
+  .calendar .ghost { margin: 4px 8px 4px 0; }
+}

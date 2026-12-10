@@ -616,18 +616,18 @@ export default function Home() {
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.code}>
-                      <td>
+                      <td data-label="Channel">
                         {r.channelName}
                         {r.labels.map((l) => <div key={l} className="muted small">{l}</div>)}
                       </td>
-                      <td>{r.slot}</td>
-                      <td><code>{r.url}</code></td>
-                      <td>Simulated: not posted</td>
+                      <td data-label="Suggested slot">{r.slot}</td>
+                      <td data-label="Tracking link"><code>{r.url}</code></td>
+                      <td data-label="Status">Simulated: not posted</td>
                     </tr>
                   ))}
                   <tr>
-                    <td>Advisor review</td>
-                    <td>{review}</td>
+                    <td data-label="Channel">Advisor review</td>
+                    <td data-label="Suggested slot">{review}</td>
                     <td colSpan={2} className="muted">Open the Results step and ask for a recommendation. Posting days are planning defaults, not proven best times.</td>
                   </tr>
                 </tbody>
@@ -684,13 +684,13 @@ export default function Home() {
                     const url = rows?.find((x) => x.code === r.code)?.url;
                     return (
                       <tr key={r.code}>
-                        <td>{r.channelName}</td>
-                        <td>{url ? <a href={url} target="_blank" rel="noreferrer"><code>/r/{r.code}</code></a> : <code>/r/{r.code}</code>}</td>
-                        <td><strong>{r.realClicks}</strong></td>
-                        <td className="sim">{r.simulatedClicks} <span className="tag">simulated</span></td>
-                        <td><strong>{r.realLeads}</strong></td>
-                        <td className="sim">{r.simulatedLeads} <span className="tag">simulated</span></td>
-                        <td>
+                        <td data-label="Channel">{r.channelName}</td>
+                        <td data-label="Tracking link">{url ? <a href={url} target="_blank" rel="noreferrer"><code>/r/{r.code}</code></a> : <code>/r/{r.code}</code>}</td>
+                        <td data-label="Real clicks"><strong>{r.realClicks}</strong></td>
+                        <td className="sim" data-label="Simulated clicks">{r.simulatedClicks} <span className="tag">simulated</span></td>
+                        <td data-label="Real leads"><strong>{r.realLeads}</strong></td>
+                        <td className="sim" data-label="Simulated leads">{r.simulatedLeads} <span className="tag">simulated</span></td>
+                        <td data-label="Demo tools">
                           <button className="ghost" onClick={() => simulate(r.code, "clicks")}>Simulate 10 clicks</button>{" "}
                           <button className="ghost" onClick={() => simulate(r.code, "lead")}>Log a lead (simulated)</button>
                         </td>
