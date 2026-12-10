@@ -1,0 +1,31 @@
+{
+  "_note": "Your approval rubric, applied to every channel. Edit wording and thresholds here. Gates marked 'code' are checked by code; gates marked 'human' must be ticked by a person.",
+  "thresholds": { "approve_min": 14, "reject_max": 8, "must_be_at_least_1": ["Q1", "Q3", "Q9"], "escalate_after_revisions": 2 },
+  "engagement_bait": [
+    "like if", "like this if", "like and share", "share if", "tag a friend", "tag \\d+ friends", "tag \\w+ friends",
+    "double tap", "follow for more", "comment yes", "comment below to", "drop a \\S+ if"
+  ],
+  "max_hashtags": 5,
+  "gates": [
+    { "id": "G1", "kind": "human", "label": "Original content", "ask": "This is the brand's own content, not reposted from another account." },
+    { "id": "G2", "kind": "human", "label": "No other-platform watermarks", "ask": "Any video or image is a clean master with no TikTok, CapCut or other app logo (or there is no media)." },
+    { "id": "G3", "kind": "code", "label": "Factual accuracy", "ask": "Every number, claim and quote appears in the source." },
+    { "id": "G4", "kind": "code", "label": "No fabricated figures", "ask": "No invented results, engagement figures or testimonials." },
+    { "id": "G5", "kind": "human", "label": "Content and music rights", "ask": "Any audio, footage, fonts or images are cleared for commercial use (or there are none)." },
+    { "id": "G6", "kind": "code", "label": "Recommendation guidelines", "ask": "No engagement bait such as \"like if…\" or \"tag 10 friends\"." },
+    { "id": "G7", "kind": "code", "label": "Hashtag cap", "ask": "No more than 5 hashtags." },
+    { "id": "G8", "kind": "human", "label": "Disclosure", "ask": "This is not a paid partnership, sponsorship or affiliate post (or it carries the label)." },
+    { "id": "G9", "kind": "code", "label": "Simulation labelled", "ask": "Every screen shows SIMULATED / NOT PUBLISHED." }
+  ],
+  "criteria": [
+    { "id": "Q1", "source": "ai", "label": "Hook", "ask": "Does the first line (or first 1-3 seconds, or first slide) stop the scroll with a specific claim, question or surprise? 0 = slow build-up or generic opener, 1 = clear but slow to land, 2 = specific and immediate." },
+    { "id": "Q2", "source": "ai", "label": "Retention and pacing", "ask": "Is every line earning the next? 0 = filler or longer than the idea needs, 1 = mostly tight, 2 = tight with the payoff at the end." },
+    { "id": "Q3", "source": "ai", "label": "Sendability", "ask": "Would someone forward this to a colleague? 0 = no reason to share, 1 = useful only to the reader, 2 = a stat, insight or relatable pain people would send on." },
+    { "id": "Q4", "source": "ai", "label": "Likeability and relevance", "ask": "Does it speak to the target audience's pain, role and language? 0 = generic, 1 = fits broadly, 2 = clearly for them." },
+    { "id": "Q5", "source": "ai", "label": "Save value", "ask": "Is there a framework, checklist or data point worth coming back to? 0 = nothing, 1 = some reference value, 2 = clearly worth saving." },
+    { "id": "Q6", "source": "ai", "label": "Faithful to the source", "ask": "Does it carry the source's sharpest insight and stand alone? 0 = misrepresents or thins it out, 1 = carries the idea but loses the key insight, 2 = sharpest insight, stands alone." },
+    { "id": "Q7", "source": "code", "label": "Native format", "ask": "Passes the channel's own format checks (length, structure, style). Scored by code from The Cut." },
+    { "id": "Q8", "source": "ai", "label": "Searchability", "ask": "Do the topic's keywords appear in the first line and the body? 0 = no keywords, 1 = only in hashtags or buried, 2 = in the first line and the body." },
+    { "id": "Q9", "source": "code", "label": "CTA and trackability", "ask": "One clear CTA plus a unique tracking link with complete UTM tags (source, medium, campaign, content). Scored by code." }
+  ]
+}

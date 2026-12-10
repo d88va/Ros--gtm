@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { CHANNELS, OBJECTIVES } from "@/lib/config";
+import { CRITERIA } from "@/lib/review";
 import { runCut } from "@/lib/cut";
 import { resolveText } from "@/lib/render";
-import type { Asset, Brief } from "@/lib/store";
+import type { Asset, Brief, LogRow } from "@/lib/store";
+import ReviewPanel, { type Outcome } from "./ReviewPanel";
 
 type Plan = {
   brief: Brief;
@@ -41,6 +43,8 @@ export default function Home() {
   const [notes, setNotes] = useState<{ notes: string[]; untrackable: string }>({ notes: [], untrackable: "" });
   const [results, setResults] = useState<Result[] | null>(null);
   const [advice, setAdvice] = useState<Advice | null>(null);
+  const [outcomes, setOutcomes] = useState<Record<string, Outcome | undefined>>({});
+  const [log, setLog] = useState<LogRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -96,10 +100,16 @@ export default function Home() {
       const { asset } = await callApi<{ asset: Asset }>("/api/asset", { channelId, action, ...extra });
       setDrafts((d) => ({ ...d, [channelId]: { state: "ready", asset } }));
       setEdits((e) => ({ ...e, [channelId]: undefined }));
+      if (action === "edit") setOutcomes((o) => ({ ...o, [channelId]: undefined })); // an edit needs a new review
       setRows(null); // the schedule must be rebuilt after any change
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     }
+  }
+
+  async function loadLog() {
+    const res = await fetch("/api/review", { cache: "no-store" });
+    if (res.ok) setLog((await res.json()).log);
   }
 
   async function buildSchedule() {
@@ -348,6 +358,18 @@ export default function Home() {
                           {flags.map((f, i) => <li key={i}>{f}</li>)}
                         </ul>
                       )}
+                      {!editing && status !== "approved" && (
+                        <ReviewPanel
+                          asset={asset}
+                          outcome={outcomes[p.channelId]}
+                          onError={setError}
+                          onChange={(a, o) => {
+                            setDrafts((x) => ({ ...x, [p.channelId]: { state: "ready", asset: a } }));
+                            setOutcomes((x) => ({ ...x, [p.channelId]: o }));
+                            if (o.saved) loadLog();
+                          }}
+                        />
+                      )}
                       <div className="row actions">
                         {editing ? (
                           <>
@@ -358,8 +380,8 @@ export default function Home() {
                           <>
                             <button
                               className="primary small-btn"
-                              disabled={flags.length > 0 || status === "approved"}
-                              title={flags.length > 0 ? "Fix the red flags first" : ""}
+                              disabled={flags.length > 0 || status === "approved" || !(outcomes[p.channelId]?.saved && outcomes[p.channelId]?.verdict.decision === "approve")}
+                              title={flags.length > 0 ? "Fix the red flags first" : "Run and save the approval review first. Approve unlocks when its decision is Approve."}
                               onClick={() => act(p.channelId, "approve")}
                             >
                               Approve
@@ -376,6 +398,23 @@ export default function Home() {
               );
             })}
           </div>
+          {log.length > 0 && (
+            <details className="log">
+              <summary>Approval log ({log.length})</summary>
+              <table>
+                <thead><tr><th>Asset</th><th>Channel</th><th>Reviewer</th>{CRITERIA.map((c) => <th key={c.id}>{c.id}</th>)}<th>Total</th><th>Decision</th><th>Reason</th><th>Date</th></tr></thead>
+                <tbody>
+                  {log.map((r, i) => (
+                    <tr key={i}>
+                      <td>{r.assetId}</td><td>{CHANNELS.find((c) => c.id === r.channelId)?.name ?? r.channelId}</td><td>{r.reviewer}</td>
+                      {CRITERIA.map((c) => <td key={c.id}>{r.scores[c.id]}</td>)}
+                      <td>{r.total}/18</td><td>{r.decision}</td><td>{r.reason}</td><td>{r.date}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
           <div className="row footer">
             <span className="muted">{approvedCount} approved</span>
             <button className="primary" disabled={approvedCount === 0} onClick={() => setStep(4)}>

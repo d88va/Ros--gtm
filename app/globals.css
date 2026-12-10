@@ -75,3 +75,20 @@ button:disabled { cursor: not-allowed; }
 td.sim { background: #fbfaf2; }
 .advice { border: 1px solid var(--line); border-radius: 8px; padding: 4px 14px; margin-top: 12px; background: #fff; }
 a code { color: var(--accent); }
+
+/* Approval review */
+.review { border-top: 1px solid #e5e7eb; margin-top: 12px; padding-top: 12px; }
+.gates { list-style: none; padding: 0; margin: 6px 0; font-size: 13px; }
+.gates li { padding: 2px 0; }
+.gates li.fail { color: #b42318; }
+.scores { width: 100%; font-size: 13px; border-collapse: collapse; margin: 8px 0; }
+.scores td { padding: 3px 6px 3px 0; vertical-align: top; }
+.decision.approve { color: #067647; }
+.decision.revise { color: #b54708; }
+.decision.reject { color: #b42318; }
+.log { margin-top: 16px; font-size: 12px; overflow-x: auto; }
+.log table { border-collapse: collapse; }
+.log th, .log td { border: 1px solid #e5e7eb; padding: 3px 6px; text-align: left; }
+.gates label { display: flex; gap: 6px; align-items: flex-start; font-weight: 400; }
+.gates input[type="checkbox"] { width: auto; margin-top: 3px; flex: none; }
+.scores select { width: auto; }

@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { getChannel } from "@/lib/config";
 import { runCut } from "@/lib/cut";
+import { textKey, verdictFor } from "@/lib/review";
 import { readStore, updateStore, type Asset } from "@/lib/store";
 
 export async function POST(req: Request) {
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
       asset.body = body!;
       asset.cta = cta!;
       asset.status = "draft"; // any edit sends it back for approval
+      delete asset.review; // and the rubric review must be done again on the new text
     }
     asset.flags = runCut(asset, channel, store.submission.content, {
       brand: store.submission.brand,
@@ -34,6 +36,10 @@ export async function POST(req: Request) {
 
     if (action === "approve") {
       if (asset.flags.length > 0) throw new Error("Fix the flagged problems before approving.");
+      // The rubric review must be saved for exactly this text, and its decision (worked out by code) must be Approve.
+      if (!asset.review || asset.review.textKey !== textKey(asset)) throw new Error("Run the approval review on this draft first.");
+      const verdict = verdictFor(asset, asset.review, asset.flags, store.links.find((l) => l.channelId === channelId)?.targetUrl);
+      if (verdict.decision !== "approve") throw new Error(`The approval review says "${verdict.decision}", so this draft cannot be approved yet. ${verdict.reasons.join(" ")}`);
       asset.status = "approved";
     }
     if (action === "reject") asset.status = "rejected";

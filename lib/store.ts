@@ -1,6 +1,7 @@
 // Tiny JSON-file store. One file: data/store.json. No database.
 import { promises as fs } from "fs";
 import path from "path";
+import type { Review } from "./review";
 
 export type Submission = {
   content: string;
@@ -24,6 +25,12 @@ export type Asset = {
   cta: string;
   flags: string[];
   status: "draft" | "approved" | "rejected";
+  review?: Review; // the approval rubric result for the current text
+  revisionKeys?: string[]; // texts that were sent back for revision (two means: escalate to a human owner)
+};
+export type LogRow = {
+  assetId: string; channelId: string; reviewer: string; gates: string; scores: Record<string, number>;
+  total: number; decision: string; reason: string; date: string;
 };
 export type Link = { code: string; channelId: string; targetUrl: string; slot?: string };
 export type Click = { code: string; at: string; simulated: boolean };
@@ -37,6 +44,7 @@ export type Store = {
   links: Link[];
   clicks: Click[];
   leads: Lead[];
+  approvalLog: LogRow[];
 };
 
 const FILE = path.join(process.cwd(), "data", "store.json");
@@ -49,6 +57,7 @@ export const emptyStore = (): Store => ({
   links: [],
   clicks: [],
   leads: [],
+  approvalLog: [],
 });
 
 // If DATABASE_URL is set, state lives in Neon Postgres (needed on Vercel, where files don't persist).
