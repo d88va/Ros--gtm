@@ -46,12 +46,25 @@ function shortfallHint(flags: string[]): string {
   return "";
 }
 
+// If the CTA already holds the tracking link and an earlier line repeats it, drop those repeated lines.
+// This only deletes a duplicate line; it never adds or rewrites any words.
+function dropDuplicateLinkLines(d: Draft): Draft {
+  const P = "{{tracking_link}}";
+  if (!d.cta.includes(P)) return d;
+  const keep = (text: string) => text.split("\n").filter((l) => !l.includes(P)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  const body = keep(d.body);
+  const hook = d.hook.includes(P) ? d.hook : d.hook; // the hook line is never edited
+  return body ? { hook, body, cta: d.cta } : d;
+}
+
 type Draft = { hook: string; body: string; cta: string };
 
 // Models sometimes return a list of lines instead of one string. Join them; never invent text.
 const asText = (v: unknown): string => (Array.isArray(v) ? v.map(String).join("\n") : typeof v === "string" ? v : "");
 const tidy = (d: Partial<Record<keyof Draft, unknown>>): Draft => ({ hook: asText(d?.hook), body: asText(d?.body), cta: asText(d?.cta) });
 const missing = (d: Draft) => (["hook", "body", "cta"] as const).filter((k) => !d[k].trim());
+
+export const maxDuration = 60; // seconds: writing can take a few AI calls
 
 export async function POST(req: Request) {
   try {
@@ -99,7 +112,7 @@ Return JSON: { "hook": "...", "body": "...", "cta": "..." }`;
     const valid = (d: Draft) => missing(d).length === 0;
 
     // If a field comes back empty, ask once more (a second attempt, never filler text).
-    let draft = tidy(await generateJson<Draft>(WRITER_SYSTEM, basePrompt));
+    let draft = dropDuplicateLinkLines(tidy(await generateJson<Draft>(WRITER_SYSTEM, basePrompt)));
     if (!valid(draft)) draft = tidy(await generateJson<Draft>(WRITER_SYSTEM, `${basePrompt}\n\nYour last answer was missing: ${missing(draft).join(", ")}. Return all three fields: hook, body and cta.`));
     if (!valid(draft)) throw new Error(`The writer returned an incomplete draft (missing: ${missing(draft).join(", ")}). Try again.`);
     let flags = check(draft);
@@ -113,9 +126,9 @@ Return JSON: { "hook": "...", "body": "...", "cta": "..." }`;
         )
       );
       if (!valid(repaired)) continue;
-      const repairedFlags = check(repaired);
+      const repairedFlags = check(dropDuplicateLinkLines(repaired));
       if (repairedFlags.length <= flags.length) {
-        draft = repaired;
+        draft = dropDuplicateLinkLines(repaired);
         flags = repairedFlags;
       }
     }
