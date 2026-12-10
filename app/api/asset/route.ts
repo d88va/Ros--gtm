@@ -31,6 +31,7 @@ export async function POST(req: Request) {
     }
     asset.flags = runCut(asset, channel, store.submission.content, {
       brand: store.submission.brand,
+      neverSay: store.submission.neverSay,
       otherHooks: store.assets.filter((a) => a.channelId !== channelId).map((a) => a.hook),
     });
 

@@ -24,7 +24,7 @@ type Advice = { noData: true; message: string } | { noData?: false; action: stri
 type Row = { channelId: string; channelName: string; slot: string; code: string; url: string; targetUrl: string; requiresOptIn: boolean; labels: string[] };
 
 const STEPS = ["Input", "Brief and channels", "Drafts", "Schedule", "Results"];
-const emptyForm = { content: "", brand: "", audience: "", objective: "", sourceUrl: "", cadence: "" };
+const emptyForm = { content: "", brand: "", audience: "", objective: "", sourceUrl: "", cadence: "", contentType: "", voice: "", neverSay: "" };
 
 async function callApi<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -47,6 +47,7 @@ export default function Home() {
   const [outcomes, setOutcomes] = useState<Record<string, Outcome | undefined>>({});
   const [log, setLog] = useState<LogRow[]>([]);
   const [sampleLoaded, setSampleLoaded] = useState(false);
+  const [exclude, setExclude] = useState<string[]>([]); // channels left out in "More options"
   const [removed, setRemoved] = useState<string[]>([]); // channels switched off on the Brief step
   const [idea, setIdea] = useState(""); // the core idea while it is being edited
   const [stage, setStage] = useState(1); // wording shown on the button while the plan is being built
@@ -72,7 +73,7 @@ export default function Home() {
     setError("");
     const timer = setTimeout(() => setStage(2), 6000); // the same request reads the content first, then picks channels
     try {
-      const result = await callApi<Plan>("/api/plan", form);
+      const result = await callApi<Plan>("/api/plan", { ...form, exclude });
       setPlan(result);
       setRemoved([]);
       setIdea(result.brief.coreIdea);
@@ -191,6 +192,7 @@ export default function Home() {
   }
 
   const objective = OBJECTIVES[form.objective];
+  const totalClicks = (results ?? []).reduce((n, r) => n + r.realClicks + r.simulatedClicks, 0);
   // The first thing still missing, in plain words. The button stays off until nothing is missing.
   const missing = !form.content.trim() ? "Add your content to continue" : !form.brand.trim() ? "Add your brand name to continue" : !form.audience.trim() ? "Add your audience to continue" : !form.objective ? "Pick a goal to continue" : "";
   const wordCount = form.content.trim() ? form.content.trim().split(/\s+/).length : 0;
@@ -276,6 +278,39 @@ export default function Home() {
               <input value={form.cadence} onChange={(e) => set("cadence", e.target.value)} placeholder="If empty, the drafts won't mention a schedule" />
             </label>
           )}
+          <details className="more">
+            <summary>More options</summary>
+            <p className="muted small">All optional. Leave them empty and nothing changes.</p>
+            <label>
+              Content type
+              <select value={form.contentType} onChange={(e) => set("contentType", e.target.value)}>
+                <option value="">Not sure</option>
+                <option value="article">Article</option>
+                <option value="transcript">Transcript</option>
+                <option value="report">Report</option>
+                <option value="post">Post</option>
+              </select>
+            </label>
+            <label>
+              Brand voice, in up to 3 words
+              <input value={form.voice} onChange={(e) => set("voice", e.target.value)} placeholder="For example: plain, warm, direct" />
+              {form.voice.trim().split(/\s+/).filter(Boolean).length > 3 && <span className="help warn">That is more than 3 words. Shorter works better.</span>}
+            </label>
+            <label>
+              One thing the drafts must never say
+              <input value={form.neverSay} onChange={(e) => set("neverSay", e.target.value)} placeholder="For example: game-changing" />
+              <span className="help">A draft containing this phrase gets flagged and can't be approved.</span>
+            </label>
+            <fieldset className="exclude">
+              <legend>Channels to leave out</legend>
+              {CHANNELS.map((c) => (
+                <label key={c.id} className="switch">
+                  <input type="checkbox" checked={exclude.includes(c.id)} onChange={() => setExclude((x) => (x.includes(c.id) ? x.filter((i) => i !== c.id) : [...x, c.id]))} />
+                  {c.name}
+                </label>
+              ))}
+            </fieldset>
+          </details>
           <fieldset className="goals">
             <legend>Goal</legend>
             <div className="goal-row" role="radiogroup" aria-label="Goal">
@@ -414,7 +449,7 @@ export default function Home() {
               const shown = editing ?? asset;
               const url = plan.links.find((l) => l.channelId === p.channelId)?.url;
               const otherHooks = Object.entries(drafts).flatMap(([id, d]) => (id !== p.channelId && d.state === "ready" ? [d.asset.hook] : []));
-              const flags = shown ? runCut(shown, channel, form.content, { brand: form.brand, otherHooks }) : [];
+              const flags = shown ? runCut(shown, channel, form.content, { brand: form.brand, otherHooks, neverSay: form.neverSay }) : [];
               const show = (t: string) => resolveText(t, form.brand, url);
               const terms = flagTerms(flags);
               const status = asset?.status ?? "draft";
@@ -616,6 +651,27 @@ export default function Home() {
           {results && results.length === 0 && <p className="muted">No tracking links yet. Create the schedule in step 4 first.</p>}
           {results && results.length > 0 && (
             <>
+              <div className="bars" role="list" aria-label="Clicks per channel">
+                {results.map((r) => {
+                  const top = Math.max(1, ...results.flatMap((x) => [x.realClicks, x.simulatedClicks]));
+                  return (
+                    <div key={r.code} className="bar-block" role="listitem">
+                      <div className="bar-name">{r.channelName}</div>
+                      <div className="bar-line">
+                        <span className="bar-label">Real clicks</span>
+                        <div className="bar-track"><div className="bar real" style={{ width: `${(r.realClicks / top) * 100}%` }} /></div>
+                        <strong className="bar-num">{r.realClicks}</strong>
+                      </div>
+                      <div className="bar-line">
+                        <span className="bar-label">Simulated clicks</span>
+                        <div className="bar-track"><div className="bar sim" style={{ width: `${(r.simulatedClicks / top) * 100}%` }} /></div>
+                        <strong className="bar-num">{r.simulatedClicks}</strong>
+                        <span className="tag sim-tag">simulated</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
               <table className="calendar">
                 <thead>
                   <tr>
@@ -649,16 +705,25 @@ export default function Home() {
               </p>
               {notes.notes.map((n) => <p key={n} className="muted small">{n}</p>)}
               {notes.untrackable && <p className="muted small">{notes.untrackable}</p>}
-              <h3>Next action</h3>
-              <button className="primary" disabled={busy} onClick={getAdvice}>{busy ? "Thinking…" : "Recommend next action"}</button>
-              {advice && advice.noData && <p className="note">{advice.message}</p>}
-              {advice && !advice.noData && (
-                <div className="advice">
-                  {advice.basedOnSimulatedOnly && <p className="sim-banner">Based on SIMULATED data only. Illustrative, not a real result.</p>}
-                  <p><strong>{advice.action}</strong></p>
-                  <p>{advice.reason}</p>
-                </div>
-              )}
+              <div className="advisor">
+                <h3>Advisor</h3>
+                {totalClicks === 0 ? (
+                  <p>No clicks yet, nothing to recommend. Open a tracking link, or use the demo tools above, then ask again.</p>
+                ) : (
+                  <>
+                    {!advice && <p className="muted">One recommendation, based only on the click counts above.</p>}
+                    <button className="primary" disabled={busy} onClick={getAdvice}>{busy ? "Thinking…" : "Recommend next action"}</button>
+                  </>
+                )}
+                {advice && advice.noData && <p className="note">{advice.message}</p>}
+                {advice && !advice.noData && (
+                  <div className="advice">
+                    {advice.basedOnSimulatedOnly && <p className="sim-banner">Based on SIMULATED data only. Illustrative, not a real result.</p>}
+                    <p><strong>{advice.action}</strong></p>
+                    <p>{advice.reason}</p>
+                  </div>
+                )}
+              </div>
             </>
           )}
         </section>

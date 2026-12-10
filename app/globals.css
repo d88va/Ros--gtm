@@ -176,3 +176,24 @@ mark { background: #fde68a; color: #7c2d12; border-radius: 3px; padding: 0 2px; 
 .switch { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 15px; margin: 0; cursor: pointer; }
 .switch input { width: 22px; height: 22px; min-height: 0; margin: 0; flex: none; }
 @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+
+/* Results bars: real is solid, simulated is hatched amber and labelled */
+.bars { display: flex; flex-direction: column; gap: 14px; margin: 12px 0 20px; }
+.bar-block { background: #fff7f8; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.bar-name { font-weight: 600; margin-bottom: 8px; }
+.bar-line { display: flex; align-items: center; gap: 10px; margin: 4px 0; flex-wrap: wrap; }
+.bar-label { flex: 0 0 150px; font-size: 15px; color: var(--muted); }
+.bar-track { flex: 1 1 160px; height: 18px; background: #f3ecec; border-radius: 9px; overflow: hidden; }
+.bar { height: 100%; border-radius: 9px; }
+.bar.real { background: #4a2a38; }
+.bar.sim { background: repeating-linear-gradient(135deg, #fcd34d 0 6px, #fef3c7 6px 12px); border: 1px solid #f59e0b; box-sizing: border-box; }
+.bar-num { flex: 0 0 32px; text-align: right; }
+.sim-tag { color: #92400e; border-color: #f59e0b; background: #fef3c7; font-size: 13px; }
+.advisor { margin-top: 20px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 4px 20px 16px; }
+/* More options */
+.more { margin: 8px 0 16px; border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+.more summary { cursor: pointer; font-weight: 600; padding: 10px 0; min-height: 44px; display: flex; align-items: center; }
+.exclude { border: 0; padding: 0; margin: 0 0 12px; }
+.exclude legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.exclude .switch { margin-bottom: 8px; }
+.help.warn { color: #92400e; font-weight: 600; }

@@ -17,7 +17,7 @@ function mostlyTablesOrLegal(content: string): boolean {
   return tableLines / lines.length > 0.3 || legalWords >= 5;
 }
 
-export function pickChannels(audience: string, objective: string, content: string): PickResult {
+export function pickChannels(audience: string, objective: string, content: string, exclude: string[] = []): PickResult {
   const text = audience.toLowerCase();
   let anyBonus = false;
 
@@ -37,13 +37,13 @@ export function pickChannels(audience: string, objective: string, content: strin
   }
 
   const order = SELECTION.tie_break_order;
-  const ranked = CHANNELS.map((c) => c)
+  const ranked = CHANNELS.filter((c) => !exclude.includes(c.id))
     .sort((a, b) => scores[b.id] - scores[a.id] || order.indexOf(a.id) - order.indexOf(b.id));
 
   const { top_n, include_4th_if_within } = SELECTION.pick;
   const picked = ranked.slice(0, top_n);
   const fourth = ranked[top_n];
-  if (fourth && scores[picked[top_n - 1].id] - scores[fourth.id] <= include_4th_if_within) picked.push(fourth);
+  if (picked.length === top_n && fourth && scores[picked[top_n - 1].id] - scores[fourth.id] <= include_4th_if_within) picked.push(fourth);
 
   // Show in the playbook's posting sequence order.
   picked.sort((a, b) => a.sequence_day - b.sequence_day);

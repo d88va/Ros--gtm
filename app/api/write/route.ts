@@ -84,7 +84,7 @@ export async function POST(req: Request) {
 
     const basePrompt = `Brand: ${submission.brand}
 Audience: ${submission.audience}
-Objective: ${objective.label}
+Objective: ${objective.label}${submission.voice?.trim() ? `\nBRAND VOICE: ${submission.voice.trim()}. This is tone only. It never changes a fact.` : ""}${submission.neverSay?.trim() ? `\nNEVER write this phrase: "${submission.neverSay.trim()}"` : ""}
 
 BRIEF (the only source of facts):
 Core idea: ${brief.coreIdea}
@@ -108,7 +108,7 @@ FIELD MAPPING: ${FIELD_MAP[channelId] ?? "hook = first line, body = the rest, ct
 Return JSON: { "hook": "...", "body": "...", "cta": "..." }`;
 
     const otherHooks = store.assets.filter((a) => a.channelId !== channelId).map((a) => a.hook);
-    const check = (d: Draft) => runCut(d, channel, submission.content, { brand: submission.brand, otherHooks });
+    const check = (d: Draft) => runCut(d, channel, submission.content, { brand: submission.brand, otherHooks, neverSay: submission.neverSay });
     const valid = (d: Draft) => missing(d).length === 0;
 
     // If a field comes back empty, ask once more (a second attempt, never filler text).

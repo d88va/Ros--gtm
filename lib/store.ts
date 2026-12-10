@@ -10,6 +10,11 @@ export type Submission = {
   objective: string;
   sourceUrl?: string;
   cadence?: string; // how often the brand publishes (used only by the "grow a list" objective)
+  // "More options" on the Input page. All optional: left empty, the pipeline behaves exactly as before.
+  contentType?: string; // article, transcript, report or post
+  voice?: string; // up to 3 words that describe the brand voice
+  neverSay?: string; // one phrase the drafts must never contain
+  exclude?: string[]; // channel ids to leave out
 };
 export type Brief = {
   coreIdea: string;

@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       STRATEGIST_SYSTEM,
       `Brand: ${sub.brand}
 Target audience: ${sub.audience}
-Campaign objective: ${objective.label}
+Campaign objective: ${objective.label}${sub.contentType ? `\nThe source is a ${sub.contentType}.` : ""}
 
 SOURCE CONTENT:
 """
@@ -60,7 +60,9 @@ Give 3 to 5 proof points.`
     brief.proofPoints = kept;
 
     // 2. Channel Picker (code, v2 playbook scores) and a different hook type for each channel (code)
-    const picked = pickChannels(sub.audience, sub.objective, sub.content);
+    const exclude = Array.isArray(sub.exclude) ? sub.exclude : [];
+    const picked = pickChannels(sub.audience, sub.objective, sub.content, exclude);
+    if (picked.channels.length === 0) throw new Error("You excluded every channel. Open More options and leave at least one channel in.");
     const hooks = assignHooks(picked.channels, sub.objective);
 
     // 3. "Why this channel": the playbook's reason template, filled by code (no AI, so it can't invent anything)

@@ -3,7 +3,7 @@
 import { GLOBAL, type Channel } from "./config";
 
 type Draft = { hook: string; body: string; cta: string };
-type Ctx = { brand: string; otherHooks: string[] };
+type Ctx = { brand: string; otherHooks: string[]; neverSay?: string };
 
 const norm = (s: string) => s.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
 const numbersIn = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.$/, ""));
@@ -54,7 +54,7 @@ export function runCut(asset: Draft, channel: Channel, source: string, ctx: Ctx)
   }
 
   // Banned phrases (global, then this channel's extras).
-  const banned = [...GLOBAL.banned_phrases, ...((c.extra_banned_phrases as string[]) ?? []), ...((c.banned_phrases as string[]) ?? [])];
+  const banned = [...GLOBAL.banned_phrases, ...((c.extra_banned_phrases as string[]) ?? []), ...((c.banned_phrases as string[]) ?? []), ...(ctx.neverSay?.trim() ? [ctx.neverSay.trim()] : [])];
   for (const phrase of new Set(banned)) {
     if (lower.includes(phrase.toLowerCase())) flags.push(`Banned phrase: "${phrase}".`);
   }

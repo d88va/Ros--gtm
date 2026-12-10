@@ -36,6 +36,7 @@ export async function POST(req: Request) {
     const linkTarget = store.links.find((l) => l.channelId === channelId)?.targetUrl;
     const flags = runCut(existing, channel, sub.content, {
       brand: sub.brand,
+      neverSay: sub.neverSay,
       otherHooks: store.assets.filter((a) => a.channelId !== channelId).map((a) => a.hook),
     });
     const key = textKey(existing);
