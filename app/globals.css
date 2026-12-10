@@ -128,3 +128,6 @@ a code { color: var(--accent); }
 .content-box { min-height: 18rem; resize: vertical; line-height: 1.5; }
 .wordcount { margin: -4px 0 16px; font-size: 15px; color: var(--muted); }
 .wordcount .warn { color: #92400e; font-weight: 600; }
+
+.help { display: block; margin-top: 4px; font-size: 15px; font-weight: 400; color: var(--muted); }
+input::placeholder, textarea::placeholder { color: #8a6a73; opacity: 1; }

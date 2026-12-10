@@ -226,23 +226,24 @@ export default function Home() {
           <div className="grid2">
             <label>
               Brand
-              <input value={form.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Company name" />
+              <input value={form.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Your company name" />
             </label>
             <label>
-              Target audience (role plus industry)
-              <input value={form.audience} onChange={(e) => set("audience", e.target.value)} placeholder="e.g. Heads of Sales at B2B SaaS startups" />
+              Audience
+              <input value={form.audience} onChange={(e) => set("audience", e.target.value)} placeholder="Role and industry, for example: operations heads at mid-size logistics firms" />
             </label>
-            <label>
-              Link to the original content (optional)
-              <input value={form.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} placeholder="https://" />
-            </label>
-            {form.objective === "list" && (
-              <label>
-                How often you publish (optional, e.g. &quot;month&quot;)
-                <input value={form.cadence} onChange={(e) => set("cadence", e.target.value)} placeholder="If empty, the drafts won't mention a schedule" />
-              </label>
-            )}
           </div>
+          <label>
+            Link to the original content
+            <input value={form.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} placeholder="https://" inputMode="url" />
+            <span className="help">Tracking links will point here. Leave blank to use a placeholder.</span>
+          </label>
+          {form.objective === "list" && (
+            <label>
+              How often you publish (optional, for example &quot;month&quot;)
+              <input value={form.cadence} onChange={(e) => set("cadence", e.target.value)} placeholder="If empty, the drafts won't mention a schedule" />
+            </label>
+          )}
           <fieldset className="goals">
             <legend>Goal</legend>
             <div className="goal-row" role="radiogroup" aria-label="Goal">
@@ -458,7 +459,7 @@ export default function Home() {
           <p className="sim-banner">SIMULATED: nothing was posted. These are suggested posting slots and tracking links only.</p>
           <p className="muted">
             {approvedCount} approved asset(s). Slots are one post per weekday starting tomorrow (India time), at a typical time for each channel.
-            {!form.sourceUrl.trim() && " No link to the original content was entered, so tracking links point to a demo landing page."}
+            {!form.sourceUrl.trim() && " No link to the original content was entered, so every tracking link points to a PLACEHOLDER demo page, not your real content. Add your link on the Input step to replace it."}
           </p>
           <button className="primary" disabled={busy || approvedCount === 0} onClick={buildSchedule}>
             {busy ? "Creating…" : rows ? "Refresh schedule" : "Create tracking links and schedule"}
