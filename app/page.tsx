@@ -6,6 +6,7 @@ import { CRITERIA } from "@/lib/review";
 import { runCut } from "@/lib/cut";
 import { resolveText } from "@/lib/render";
 import type { Asset, Brief, LogRow } from "@/lib/store";
+import Marked, { flagTerms } from "./Marked";
 import ReviewPanel, { type Outcome } from "./ReviewPanel";
 
 type Plan = {
@@ -370,7 +371,12 @@ export default function Home() {
               const otherHooks = Object.entries(drafts).flatMap(([id, d]) => (id !== p.channelId && d.state === "ready" ? [d.asset.hook] : []));
               const flags = shown ? runCut(shown, channel, form.content, { brand: form.brand, otherHooks }) : [];
               const show = (t: string) => resolveText(t, form.brand, url);
+              const terms = flagTerms(flags);
               const status = asset?.status ?? "draft";
+              const approveWhy =
+                status === "approved" ? "" :
+                flags.length > 0 ? `Fix the ${flags.length === 1 ? "flag" : flags.length + " flags"} above first.` :
+                !(outcomes[p.channelId]?.saved && outcomes[p.channelId]?.verdict.decision === "approve") ? "Run and save the approval review first. It must say Approve." : "";
               return (
                 <article key={p.channelId} className={`card ${status}`}>
                   <div className="row">
@@ -408,20 +414,31 @@ export default function Home() {
                       ) : (
                         <>
                           <div className="label">{channel.id === "email" ? "Subject line" : "Hook"}</div>
-                          <p className="hook">{show(shown.hook)}</p>
+                          <p className="hook"><Marked text={show(shown.hook)} terms={terms} /></p>
                           <div className="label">Body</div>
-                          <p className="body">{show(shown.body)}</p>
+                          <p className="body"><Marked text={show(shown.body)} terms={terms} /></p>
                           <div className="label">Call to action</div>
-                          <p className="cta">{show(shown.cta)}</p>
+                          <p className="cta"><Marked text={show(shown.cta)} terms={terms} /></p>
                         </>
                       )}
-                      <p className="muted small">
-                        {(shown.hook + " " + shown.body + " " + shown.cta).replaceAll("{{tracking_link}}", "").split(/\s+/).filter(Boolean).length} words
-                        {typeof channel.checks.min_words === "number" && ` (target ${channel.checks.min_words} to ${channel.checks.max_words})`}
-                        {typeof channel.checks.min_spoken_words === "number" && ` (spoken target ${channel.checks.min_spoken_words} to ${channel.checks.max_spoken_words})`}
+                      {(() => {
+                        const text = (shown.hook + " " + shown.body + " " + shown.cta).replaceAll("{{tracking_link}}", "");
+                        const words = text.split(/\s+/).filter(Boolean).length;
+                        const lo = (channel.checks.min_words ?? channel.checks.min_spoken_words) as number | undefined;
+                        const hi = (channel.checks.max_words ?? channel.checks.max_spoken_words) as number | undefined;
+                        const outside = (lo !== undefined && words < lo) || (hi !== undefined && words > hi);
+                        return (
+                          <p className={`counter ${outside ? "out" : ""}`}>
+                            {words} words{hi !== undefined && ` of ${hi} allowed`}{lo !== undefined && ` (aim for ${lo} to ${hi})`} · {text.length} characters
+                          </p>
+                        );
+                      })()}
+                      <p className={`status ${flags.length ? "warn" : "ok"}`}>
+                        <span aria-hidden="true">{flags.length ? "⚠" : "✓"}</span>{" "}
+                        {flags.length ? `${flags.length} ${flags.length === 1 ? "flag" : "flags"}` : "Passed"}
                       </p>
                       {flags.length > 0 && (
-                        <ul className="flags">
+                        <ul className="flags" aria-label="Reasons this draft is flagged">
                           {flags.map((f, i) => <li key={i}>{f}</li>)}
                         </ul>
                       )}
@@ -445,14 +462,18 @@ export default function Home() {
                           </>
                         ) : (
                           <>
-                            <button
-                              className="primary small-btn"
-                              disabled={flags.length > 0 || status === "approved" || !(outcomes[p.channelId]?.saved && outcomes[p.channelId]?.verdict.decision === "approve")}
-                              title={flags.length > 0 ? "Fix the red flags first" : "Run and save the approval review first. Approve unlocks when its decision is Approve."}
-                              onClick={() => act(p.channelId, "approve")}
-                            >
-                              Approve
-                            </button>
+                            <div className="approve-wrap">
+                              <button
+                                className="primary small-btn"
+                                disabled={!!approveWhy}
+                                title={approveWhy}
+                                aria-describedby={approveWhy ? `why-${p.channelId}` : undefined}
+                                onClick={() => act(p.channelId, "approve")}
+                              >
+                                Approve
+                              </button>
+                              {approveWhy && <span id={`why-${p.channelId}`} className="why small">{approveWhy}</span>}
+                            </div>
                             <button className="ghost" onClick={() => setEdits((x) => ({ ...x, [p.channelId]: { hook: asset.hook, body: asset.body, cta: asset.cta } }))}>Edit</button>
                             <button className="ghost danger" disabled={status === "rejected"} onClick={() => act(p.channelId, "reject")}>Reject</button>
                           </>
