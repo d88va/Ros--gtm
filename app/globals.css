@@ -57,3 +57,18 @@ button.ghost { background: #fff; border: 1px solid var(--line); padding: 6px 12p
 .body, .cta { margin: 2px 0; white-space: pre-wrap; }
 .cta { font-weight: 600; color: var(--accent); }
 @media (max-width: 800px) { .cards, .grid2 { grid-template-columns: 1fr; } }
+.tag.approved { color: #1b6b3a; border-color: #1b6b3a; background: #eaf6ee; }
+.tag.rejected { color: var(--danger); border-color: var(--danger); background: #fdf0ef; }
+.card.rejected { opacity: 0.6; }
+.card.approved { border-color: #1b6b3a; }
+.flags { margin: 8px 0; padding: 8px 8px 8px 24px; border: 1px solid var(--danger); background: #fdf0ef; color: var(--danger); border-radius: 8px; font-size: 13px; }
+.actions { margin: 12px 0; }
+button.small-btn { padding: 6px 14px; }
+button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+button.ghost.danger { color: var(--danger); }
+button:disabled { cursor: not-allowed; }
+.footer { margin-top: 16px; justify-content: flex-end; }
+.sim-banner { border: 2px solid var(--accent); color: var(--accent); font-weight: 700; padding: 10px 14px; border-radius: 8px; background: #eef5f2; }
+.calendar { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+.calendar th, .calendar td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.calendar code { word-break: break-all; font-size: 13px; }

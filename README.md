@@ -34,4 +34,9 @@ Who it is for: see `icp.md`. How it is judged: see `RUBRIC.md`.
 
 ## Status
 
-Phase 0 (setup) done. Levels reached so far: none. Planned: Lv 1 Adapt, Lv 2 Approve and publish, Lv 3 Track.
+- Phase 0 setup: done
+- Phase 1 (Lv 1 Adapt): done. One asset becomes 3 channel-native drafts. Channels are chosen from the audience and objective.
+- Phase 2 (Lv 2 Approve and publish): done. The Cut flags unsupported numbers and quotes, over-length text, spam patterns and a missing CTA. Flagged drafts cannot be approved. Approved drafts get a tracking link and a suggested slot. Publishing is SIMULATED only.
+- Phase 3 (Lv 3 Track): not built yet. The tracking links (`/r/{code}`) start working then.
+
+Storage: Neon Postgres when `DATABASE_URL` is set, otherwise `data/store.json`.

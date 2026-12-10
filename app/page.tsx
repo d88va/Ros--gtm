@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import { CHANNELS, OBJECTIVES } from "@/lib/config";
+import { runCut } from "@/lib/cut";
 import type { Asset, Brief } from "@/lib/store";
 
 type Plan = { brief: Brief; picks: { channelId: string; why: string }[]; usedDefault: boolean; dropped: number };
 type Draft = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; asset: Asset };
+type Edit = { hook: string; body: string; cta: string };
+type Row = { channelId: string; channelName: string; slot: string; code: string; url: string; targetUrl: string; requiresOptIn: boolean };
 
 const STEPS = ["Input", "Brief and channels", "Drafts", "Schedule", "Results"];
 const emptyForm = { content: "", brand: "", audience: "", objective: "leads", sourceUrl: "" };
@@ -22,10 +25,14 @@ export default function Home() {
   const [form, setForm] = useState(emptyForm);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [edits, setEdits] = useState<Record<string, Edit | undefined>>({});
+  const [rows, setRows] = useState<Row[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const set = (k: keyof typeof emptyForm, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const assets = Object.values(drafts).flatMap((d) => (d.state === "ready" ? [d.asset] : []));
+  const approvedCount = assets.filter((a) => a.status === "approved").length;
 
   async function loadSample(id: string) {
     setError("");
@@ -42,6 +49,8 @@ export default function Home() {
       const result = await callApi<Plan>("/api/plan", form);
       setPlan(result);
       setDrafts({});
+      setEdits({});
+      setRows(null);
       setStep(2);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -63,7 +72,33 @@ export default function Home() {
   function writeAll() {
     if (!plan) return;
     setStep(3);
+    setRows(null);
     plan.picks.forEach((p) => writeOne(p.channelId)); // one separate call per channel
+  }
+
+  async function act(channelId: string, action: "edit" | "approve" | "reject", extra?: Edit) {
+    setError("");
+    try {
+      const { asset } = await callApi<{ asset: Asset }>("/api/asset", { channelId, action, ...extra });
+      setDrafts((d) => ({ ...d, [channelId]: { state: "ready", asset } }));
+      setEdits((e) => ({ ...e, [channelId]: undefined }));
+      setRows(null); // the schedule must be rebuilt after any change
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    }
+  }
+
+  async function buildSchedule() {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await callApi<{ rows: Row[] }>("/api/schedule", {});
+      setRows(res.rows);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const objective = OBJECTIVES[form.objective];
@@ -78,7 +113,8 @@ export default function Home() {
       <ol className="steps">
         {STEPS.map((name, i) => {
           const n = i + 1;
-          const reachable = n === 1 || (n === 2 && plan) || (n === 3 && plan && Object.keys(drafts).length > 0);
+          const reachable =
+            n === 1 || (n === 2 && !!plan) || (n === 3 && !!plan && Object.keys(drafts).length > 0) || (n === 4 && approvedCount > 0);
           return (
             <li key={name} className={`${step === n ? "current" : ""} ${reachable ? "" : "off"}`}>
               <button disabled={!reachable} onClick={() => setStep(n)}>
@@ -179,17 +215,22 @@ export default function Home() {
             <span className="muted">Objective: {objective.label}</span>
             <button className="ghost" onClick={() => setStep(2)}>Back</button>
           </div>
-          <p className="muted">Drafts only. Approval and publishing arrive in Phase 2.</p>
+          <p className="muted">Nothing moves on until you approve it. A draft with a red flag cannot be approved.</p>
           <div className="cards">
             {plan.picks.map((p) => {
               const channel = CHANNELS.find((c) => c.id === p.channelId)!;
               const d = drafts[p.channelId];
+              const asset = d?.state === "ready" ? d.asset : null;
+              const editing = edits[p.channelId];
+              const shown = editing ?? asset;
+              const flags = shown ? runCut(shown, channel, form.content) : [];
+              const status = asset?.status ?? "draft";
               return (
-                <article key={p.channelId} className="card">
+                <article key={p.channelId} className={`card ${status}`}>
                   <div className="row">
                     <h3>{channel.name}</h3>
                     <span className="spacer" />
-                    <span className="tag">Draft</span>
+                    <span className={`tag ${status}`}>{status === "draft" ? "Draft" : status === "approved" ? "Approved" : "Rejected"}</span>
                   </div>
                   <p className="muted small">{p.why}</p>
                   {(!d || d.state === "loading") && <p className="muted">Writing…</p>}
@@ -199,17 +240,62 @@ export default function Home() {
                       <div><button className="ghost" onClick={() => writeOne(p.channelId)}>Try again</button></div>
                     </div>
                   )}
-                  {d?.state === "ready" && (
+                  {asset && shown && (
                     <>
-                      <div className="label">{channel.id === "email" ? "Subject line" : "Hook"}</div>
-                      <p className="hook">{d.asset.hook}</p>
-                      <div className="label">Body</div>
-                      <p className="body">{d.asset.body}</p>
-                      <div className="label">Call to action</div>
-                      <p className="cta">{d.asset.cta}</p>
+                      {editing ? (
+                        <>
+                          <label className="small">
+                            {channel.id === "email" ? "Subject line" : "Hook"}
+                            <input value={editing.hook} onChange={(e) => setEdits((x) => ({ ...x, [p.channelId]: { ...editing, hook: e.target.value } }))} />
+                          </label>
+                          <label className="small">
+                            Body
+                            <textarea rows={8} value={editing.body} onChange={(e) => setEdits((x) => ({ ...x, [p.channelId]: { ...editing, body: e.target.value } }))} />
+                          </label>
+                          <label className="small">
+                            Call to action
+                            <input value={editing.cta} onChange={(e) => setEdits((x) => ({ ...x, [p.channelId]: { ...editing, cta: e.target.value } }))} />
+                          </label>
+                        </>
+                      ) : (
+                        <>
+                          <div className="label">{channel.id === "email" ? "Subject line" : "Hook"}</div>
+                          <p className="hook">{shown.hook}</p>
+                          <div className="label">Body</div>
+                          <p className="body">{shown.body}</p>
+                          <div className="label">Call to action</div>
+                          <p className="cta">{shown.cta}</p>
+                        </>
+                      )}
                       <p className="muted small">
-                        {(d.asset.hook + d.asset.body + d.asset.cta).length} / {channel.max_chars} characters
+                        {shown.hook.length + shown.body.length + shown.cta.length} / {channel.max_chars} characters
                       </p>
+                      {flags.length > 0 && (
+                        <ul className="flags">
+                          {flags.map((f, i) => <li key={i}>{f}</li>)}
+                        </ul>
+                      )}
+                      <div className="row actions">
+                        {editing ? (
+                          <>
+                            <button className="ghost" onClick={() => act(p.channelId, "edit", editing)}>Save edit</button>
+                            <button className="ghost" onClick={() => setEdits((x) => ({ ...x, [p.channelId]: undefined }))}>Cancel</button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              className="primary small-btn"
+                              disabled={flags.length > 0 || status === "approved"}
+                              title={flags.length > 0 ? "Fix the red flags first" : ""}
+                              onClick={() => act(p.channelId, "approve")}
+                            >
+                              Approve
+                            </button>
+                            <button className="ghost" onClick={() => setEdits((x) => ({ ...x, [p.channelId]: { hook: asset.hook, body: asset.body, cta: asset.cta } }))}>Edit</button>
+                            <button className="ghost danger" disabled={status === "rejected"} onClick={() => act(p.channelId, "reject")}>Reject</button>
+                          </>
+                        )}
+                      </div>
                     </>
                   )}
                   <p className="muted small">{channel.platform_note}</p>
@@ -218,6 +304,53 @@ export default function Home() {
               );
             })}
           </div>
+          <div className="row footer">
+            <span className="muted">{approvedCount} approved</span>
+            <button className="primary" disabled={approvedCount === 0} onClick={() => setStep(4)}>
+              Continue to schedule
+            </button>
+          </div>
+        </section>
+      )}
+
+      {step === 4 && (
+        <section className="panel">
+          <div className="row">
+            <h2>4. Schedule</h2>
+            <span className="spacer" />
+            <button className="ghost" onClick={() => setStep(3)}>Back to drafts</button>
+          </div>
+          <p className="sim-banner">SIMULATED: nothing was posted. These are suggested posting slots and tracking links only.</p>
+          <p className="muted">
+            {approvedCount} approved asset(s). Slots are one post per weekday starting tomorrow (India time), at a typical time for each channel.
+            {!form.sourceUrl.trim() && " No link to the original content was entered, so tracking links point to a demo landing page."}
+          </p>
+          <button className="primary" disabled={busy || approvedCount === 0} onClick={buildSchedule}>
+            {busy ? "Creating…" : rows ? "Refresh schedule" : "Create tracking links and schedule"}
+          </button>
+          {rows && (
+            <>
+              <table className="calendar">
+                <thead>
+                  <tr><th>Channel</th><th>Suggested slot</th><th>Tracking link</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.code}>
+                      <td>
+                        {r.channelName}
+                        {r.requiresOptIn && <div className="muted small">Opted-in contacts only</div>}
+                      </td>
+                      <td>{r.slot}</td>
+                      <td><code>{r.url}</code></td>
+                      <td>Simulated: not posted</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="muted small">Tracking results (step 5) arrive in Phase 3. The links above start working then.</p>
+            </>
+          )}
         </section>
       )}
     </main>

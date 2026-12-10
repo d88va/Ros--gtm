@@ -26,7 +26,7 @@
     "max_chars": 1300,
     "structure": "Open with a one-line hook that stands alone (under 120 characters). Use short lines, one sentence per line, with blank lines between them. Make exactly one point; if the source has a strong statistic, use one and only one. No hashtag walls: at most 3 hashtags at the end. Write in first person plural or singular as the brand would. End with one clear call to action and the link.",
     "cta_style": {
-      "leads": "Direct and specific: 'Book a 20-minute walkthrough' or 'Start a free trial'. Link at the end.",
+      "leads": "Direct and specific: 'Book a short walkthrough' or 'Start a free trial'. Link at the end.",
       "awareness": "Soft: 'Read the full report' or 'Full piece in the link'.",
       "list": "Invite to subscribe: 'Get the next one in your inbox'."
     },

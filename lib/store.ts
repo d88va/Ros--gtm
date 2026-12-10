@@ -24,7 +24,7 @@ export type Asset = {
   flags: string[];
   status: "draft" | "approved" | "rejected";
 };
-export type Link = { code: string; channelId: string; targetUrl: string };
+export type Link = { code: string; channelId: string; targetUrl: string; slot?: string };
 export type Click = { code: string; at: string; simulated: boolean };
 export type Lead = { code: string; at: string; simulated: boolean };
 

@@ -2,12 +2,14 @@
 import { NextResponse } from "next/server";
 import { OBJECTIVES, getChannel } from "@/lib/config";
 import { generateJson } from "@/lib/gemini";
+import { runCut } from "@/lib/cut";
 import { readStore, updateStore, type Asset } from "@/lib/store";
 
 const WRITER_SYSTEM = `You are a senior B2B copywriter who writes platform-native posts that read like a person wrote them.
 Rules:
 - Change the FORM, never the FACTS. Use only the facts, numbers and quotes in the brief. Never add a claim, statistic, name or result that is not in the brief.
 - Copy numbers and quotes exactly as given.
+- Never write a number, percentage or quote that is not in the brief, including in the call to action (no "20-minute", no "3 steps").
 - Do not include any URL. A tracking link is added later.
 - No filler like "In today's fast-paced world", no emoji walls, no hashtag walls.
 - Each channel must have its own hook. Do not reuse wording from other channels.
@@ -65,6 +67,7 @@ For email, "hook" is the subject line. For short video, "hook" is the opening qu
       flags: [],
       status: "draft",
     };
+    asset.flags = runCut(asset, channel, submission.content);
     await updateStore((s) => {
       s.assets = [...s.assets.filter((a) => a.channelId !== channelId), asset];
     });
