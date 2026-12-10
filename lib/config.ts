@@ -6,6 +6,7 @@ export type Objective = {
   id: string;
   label: string;
   hook_focus: string;
+  hook_rule: string;
   cta: string;
   metric: string;
 };

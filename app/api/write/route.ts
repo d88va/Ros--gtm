@@ -34,6 +34,7 @@ export async function POST(req: Request) {
 Audience: ${submission.audience}
 Objective: ${objective.label}
 Hook focus for this objective: ${objective.hook_focus}
+HOOK RULE (must follow): ${objective.hook_rule}
 Call to action for this objective: ${objective.cta}
 
 BRIEF (the only source of facts):
@@ -43,7 +44,7 @@ Proof points:
 ${brief.proofPoints.map((p, i) => `${i + 1}. ${p.text}  [source quote: "${p.sourceQuote}"]`).join("\n")}
 
 LEAD PROOF POINT FOR THIS CHANNEL: ${lead.text}
-Build the hook around this one proof point. Use at most two proof points in the whole piece, this one plus at most one more. Do not list every statistic. Do not open with a generic question like "Are you losing leads?". Open with something specific from the lead proof point.
+Build the hook around this one proof point. Use at most two proof points in the whole piece, this one plus at most one more. Do not list every statistic. The hook rule above decides the hook's style; the lead proof point supplies its substance. Do not open with a generic question like "Are you losing leads?".
 
 CHANNEL: ${channel.name}
 Format rules: ${channel.structure}
