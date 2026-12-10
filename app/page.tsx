@@ -186,15 +186,24 @@ export default function Home() {
         <p className="banner"><span className="dot" aria-hidden="true" />SIMULATED: nothing is ever posted to any platform.</p>
       </header>
 
-      <ol className="steps">
+      <ol className="steps" aria-label="Steps">
         {STEPS.map((name, i) => {
           const n = i + 1;
           const reachable =
             n === 1 || (n === 2 && !!plan) || (n === 3 && !!plan && Object.keys(drafts).length > 0) || (n === 4 && approvedCount > 0) || (n === 5 && !!rows);
+          const finished = [!!plan, Object.keys(drafts).length > 0, approvedCount > 0, !!rows, false][i];
+          const current = step === n;
           return (
-            <li key={name} className={`${step === n ? "current" : ""} ${reachable ? "" : "off"}`}>
-              <button disabled={!reachable} onClick={() => setStep(n)}>
+            <li key={name} className={`${current ? "current" : ""} ${reachable ? "" : "off"} ${finished && !current ? "done" : ""}`}>
+              <button type="button" aria-disabled={!reachable} aria-current={current ? "step" : undefined} onClick={() => reachable && setStep(n)}>
+                {!reachable && (
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" /><path d="M5 7V5a3 3 0 016 0v2" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+                )}
+                {finished && !current && (
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                )}
                 {n} {name}
+                {!reachable && <span className="tip" role="tooltip">Finish the previous step</span>}
               </button>
             </li>
           );
