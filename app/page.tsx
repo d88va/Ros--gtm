@@ -46,6 +46,7 @@ export default function Home() {
   const [outcomes, setOutcomes] = useState<Record<string, Outcome | undefined>>({});
   const [log, setLog] = useState<LogRow[]>([]);
   const [sampleLoaded, setSampleLoaded] = useState(false);
+  const [stage, setStage] = useState(1); // wording shown on the button while the plan is being built
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -64,7 +65,9 @@ export default function Home() {
 
   async function buildPlan() {
     setBusy(true);
+    setStage(1);
     setError("");
+    const timer = setTimeout(() => setStage(2), 6000); // the same request reads the content first, then picks channels
     try {
       const result = await callApi<Plan>("/api/plan", form);
       setPlan(result);
@@ -75,6 +78,7 @@ export default function Home() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
+      clearTimeout(timer);
       setBusy(false);
     }
   }
@@ -171,6 +175,8 @@ export default function Home() {
   }
 
   const objective = OBJECTIVES[form.objective];
+  // The first thing still missing, in plain words. The button stays off until nothing is missing.
+  const missing = !form.content.trim() ? "Add your content to continue" : !form.brand.trim() ? "Add your brand name to continue" : !form.audience.trim() ? "Add your audience to continue" : !form.objective ? "Pick a goal to continue" : "";
   const wordCount = form.content.trim() ? form.content.trim().split(/\s+/).length : 0;
 
   return (
@@ -260,9 +266,12 @@ export default function Home() {
               {objective ? `${objective.ui.hook} · CTA: ${objective.ui.live_cta} · Metric: ${objective.ui.live_metric}` : "Pick a goal to see how the drafts will be written."}
             </p>
           </fieldset>
-          <button className="primary" disabled={busy} onClick={buildPlan}>
-            {busy ? "Reading your content…" : "Build brief and pick channels"}
-          </button>
+          <div className="row">
+            <button className="primary" disabled={busy || !!missing} aria-describedby="why-disabled" onClick={buildPlan}>
+              {busy ? (stage === 1 ? "Reading your content…" : "Picking channels…") : "Build brief and pick channels"}
+            </button>
+            {missing && !busy && <span id="why-disabled" className="muted">{missing}</span>}
+          </div>
         </section>
       )}
 
