@@ -47,6 +47,8 @@ export default function Home() {
   const [outcomes, setOutcomes] = useState<Record<string, Outcome | undefined>>({});
   const [log, setLog] = useState<LogRow[]>([]);
   const [sampleLoaded, setSampleLoaded] = useState(false);
+  const [removed, setRemoved] = useState<string[]>([]); // channels switched off on the Brief step
+  const [idea, setIdea] = useState(""); // the core idea while it is being edited
   const [stage, setStage] = useState(1); // wording shown on the button while the plan is being built
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -72,6 +74,8 @@ export default function Home() {
     try {
       const result = await callApi<Plan>("/api/plan", form);
       setPlan(result);
+      setRemoved([]);
+      setIdea(result.brief.coreIdea);
       setDrafts({});
       setEdits({});
       setRows(null);
@@ -94,11 +98,22 @@ export default function Home() {
     }
   }
 
+  async function confirmIdea() {
+    setError("");
+    try {
+      const { coreIdea } = await callApi<{ coreIdea: string }>("/api/brief", { coreIdea: idea });
+      setIdea(coreIdea);
+      setPlan((p) => (p ? { ...p, brief: { ...p.brief, coreIdea } } : p));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    }
+  }
+
   function writeAll() {
     if (!plan) return;
     setStep(3);
     setRows(null);
-    plan.picks.forEach((p) => writeOne(p.channelId)); // one separate call per channel
+    plan.picks.filter((p) => !removed.includes(p.channelId)).forEach((p) => writeOne(p.channelId)); // one separate call per channel
   }
 
   async function act(channelId: string, action: "edit" | "approve" | "reject", extra?: Edit) {
@@ -312,41 +327,71 @@ export default function Home() {
       {step === 2 && plan && (
         <section className="panel">
           <h2>2. Brief and channels</h2>
-          <h3>Core idea</h3>
-          <p>{plan.brief.coreIdea}</p>
-          <h3>Audience pain</h3>
-          <p>{plan.brief.audiencePain}</p>
-          <h3>Goal</h3>
-          <p>{plan.brief.goal}</p>
-          <h3>Proof points (each checked against the source text)</h3>
-          <ul>
+          <div className="idea">
+            <label htmlFor="idea">Core idea</label>
+            <textarea id="idea" rows={3} value={idea} onChange={(e) => setIdea(e.target.value)} />
+            <div className="row">
+              <button className="ghost" disabled={idea.trim() === plan.brief.coreIdea.trim()} onClick={confirmIdea}>Confirm</button>
+              <span className="muted small">
+                {idea.trim() === plan.brief.coreIdea.trim() ? "Edit the idea if it is not quite right. The drafts follow what you confirm." : "Not confirmed yet. Click Confirm so the drafts use your wording."}
+              </span>
+            </div>
+          </div>
+          <div className="pair">
+            <div><h3>Audience pain</h3><p>{plan.brief.audiencePain}</p></div>
+            <div><h3>Goal</h3><p>{plan.brief.goal}</p></div>
+          </div>
+          <h3>Proof points</h3>
+          <p className="muted small">Each one was found word for word in your source. Hover or focus the chip to see the exact quote.</p>
+          <div className="proofs">
             {plan.brief.proofPoints.map((p, i) => (
-              <li key={i}>
-                {p.text}
-                <div className="muted quote">Source: “{p.sourceQuote}”</div>
-              </li>
+              <div key={i} className="proof">
+                <p>{p.text}</p>
+                <button type="button" className="chip" aria-describedby={`quote-${i}`}>from your text</button>
+                <span id={`quote-${i}`} role="tooltip" className="quote-tip">“{p.sourceQuote}”</span>
+              </div>
             ))}
-          </ul>
+          </div>
           {plan.dropped > 0 && (
             <p className="muted">{plan.dropped} proof point(s) were dropped because their quote was not found in the source.</p>
           )}
-          <h3>Chosen channels</h3>
+          <h3>Channels</h3>
           {plan.noAudienceMatch && (
             <p className="note">No audience keyword matched any channel bonus, so channels were chosen from the objective&apos;s base scores alone.</p>
           )}
           {plan.hooksRepeat && (
             <p className="note">These channels could not all get a different hook type for this objective, so one hook type repeats.</p>
           )}
-          <ul>
-            {plan.picks.map((p) => (
-              <li key={p.channelId}>
-                <strong>{CHANNELS.find((c) => c.id === p.channelId)?.name}</strong> <span className="tag">hook: {p.hookType}</span> {p.why}
-              </li>
-            ))}
-          </ul>
+          <div className="picks">
+            {plan.picks.map((p) => {
+              const off = removed.includes(p.channelId);
+              const name = CHANNELS.find((c) => c.id === p.channelId)?.name;
+              return (
+                <div key={p.channelId} className={`pick ${off ? "off" : ""}`}>
+                  <div className="row">
+                    <strong>{name}</strong>
+                    <span className="tag">hook: {p.hookType}</span>
+                  </div>
+                  <p className="muted">{p.why}</p>
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      checked={!off}
+                      onChange={() => setRemoved((r) => (off ? r.filter((x) => x !== p.channelId) : [...r, p.channelId]))}
+                    />
+                    {off ? "Left out. Tick to include again" : "Included. Untick to remove"}
+                  </label>
+                </div>
+              );
+            })}
+          </div>
           <div className="row">
             <button className="ghost" onClick={() => setStep(1)}>Back</button>
-            <button className="primary" onClick={writeAll}>Write {plan.picks.length} drafts</button>
+            <button className="primary" disabled={plan.picks.length === removed.length || idea.trim() !== plan.brief.coreIdea.trim()} onClick={writeAll}>
+              Write {plan.picks.length - removed.length} {plan.picks.length - removed.length === 1 ? "draft" : "drafts"}
+            </button>
+            {plan.picks.length === removed.length && <span className="muted">Include at least one channel to continue</span>}
+            {plan.picks.length > removed.length && idea.trim() !== plan.brief.coreIdea.trim() && <span className="muted">Confirm your edited idea first</span>}
           </div>
         </section>
       )}
@@ -361,7 +406,7 @@ export default function Home() {
           </div>
           <p className="muted">Nothing moves on until you approve it. A draft with a red flag cannot be approved.</p>
           <div className="cards">
-            {plan.picks.map((p) => {
+            {plan.picks.filter((p) => !removed.includes(p.channelId)).map((p) => {
               const channel = CHANNELS.find((c) => c.id === p.channelId)!;
               const d = drafts[p.channelId];
               const asset = d?.state === "ready" ? d.asset : null;
