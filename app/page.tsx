@@ -213,6 +213,7 @@ export default function Home() {
       {error && <div className="error" role="alert">{error}</div>}
 
       {step === 1 && (
+        <div className="input-layout">
         <section className="panel">
           <h2>1. Input</h2>
           <div className="row sample-row">
@@ -282,6 +283,29 @@ export default function Home() {
             {missing && !busy && <span id="why-disabled" className="muted">{missing}</span>}
           </div>
         </section>
+        <aside className="next-panel" aria-labelledby="next-title">
+          <h2 id="next-title">What happens next</h2>
+          <ol>
+            <li>
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M15 15l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+              <span>We read your content and find the one idea</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 4v6a4 4 0 004 4h6M15 10l4 4-4 4M5 4h0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <span>We pick channels and say why</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
+              <span>We write one native post per channel, you approve each</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+              <span>We add tracking links and recommend the next move</span>
+            </li>
+          </ol>
+          <p className="muted small">Nothing is posted. You approve every draft first.</p>
+        </aside>
+        </div>
       )}
 
       {step === 2 && plan && (
