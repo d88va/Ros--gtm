@@ -86,7 +86,7 @@ export function runCut(asset: Draft, channel: Channel, source: string, ctx: Ctx)
 
   // Numbers must appear in the source (script time marks like 0-3s are not content).
   const sourceNumbers = new Set(numbersIn(source));
-  const forNumbers = text.replace(/\b\d+\s*-\s*\d+\s*s\b/gi, "");
+  const forNumbers = text.replace(/\b\d+\s*-\s*\d+\s*s\b/gi, "").replace(/^\s*\d{1,2}[.)]\s+/gm, ""); // script time marks and "1." list markers are not content figures
   for (const n of new Set(numbersIn(forNumbers))) {
     if (!sourceNumbers.has(n)) flags.push(`The number "${n}" does not appear in the source content.`);
   }
