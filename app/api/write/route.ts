@@ -61,6 +61,22 @@ function dropDuplicateLinkLines(d: Draft): Draft {
 
 type Draft = { hook: string; body: string; cta: string };
 
+// LinkedIn style: one sentence per line, at most 2 lines per paragraph. This only moves line breaks; it never changes a word.
+function lineBreakLinkedIn(d: Draft): Draft {
+  const sentences = d.body
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .flatMap((l) => l.split(/(?<=[.!?]["”]?)\s+(?=[A-Z"“0-9])/));
+  const paragraphs: string[] = [];
+  for (let i = 0; i < sentences.length; i += 2) paragraphs.push(sentences.slice(i, i + 2).join("\n"));
+  return { ...d, body: paragraphs.join("\n\n") };
+}
+const shape = (channelId: string, d: Draft): Draft => {
+  const x = dropDuplicateLinkLines(d);
+  return channelId === "linkedin" ? lineBreakLinkedIn(x) : x;
+};
+
 // Models sometimes return a list of lines instead of one string. Join them; never invent text.
 const asText = (v: unknown): string => (Array.isArray(v) ? v.map(String).join("\n") : typeof v === "string" ? v : "");
 const tidy = (d: Partial<Record<keyof Draft, unknown>>): Draft => ({ hook: asText(d?.hook), body: asText(d?.body), cta: asText(d?.cta) });
@@ -130,21 +146,22 @@ Return JSON: { "hook": "...", "body": "...", "cta": "..." }`;
     const leadProblem = (d: Draft) => {
       if (!leadNums.length) return "";
       const bodyLines = d.body.split("\n").filter((l) => l.trim() && !/^preview:/i.test(l.trim()));
-      // Written channels: the first body line itself carries the lead finding. Video: the hook row or the first beat does.
-      const where = channelId === "short_video" ? `${d.hook}\n${bodyLines[0] ?? ""}` : bodyLines[0] ?? "";
-      const text = where.replace(/,/g, "");
-      return leadNums.every((x) => text.includes(x)) ? "" : `Lead with proof point ${lead + 1} ("${brief.proofPoints[lead].sourceQuote}"): ${channelId === "short_video" ? "the hook row or the first beat" : "the FIRST LINE OF THE BODY"} must state its figure${leadNums.length > 1 ? "s" : ""} (${leadNums.join(", ")}) and what it measured. Do not open with a general statement.`;
+      // The lead finding's figure must be in the hook or in the first body line (the first body line may not be a general statement).
+      const firstSentence = (bodyLines[0] ?? "").split(/(?<=[.!?])\s+(?=[A-Z"“0-9])/)[0];
+      const text = `${d.hook}\n${firstSentence}`.replace(/,/g, "");
+      return leadNums.every((x) => text.includes(x)) ? "" : `Lead with proof point ${lead + 1} ("${brief.proofPoints[lead].sourceQuote}"): its figure${leadNums.length > 1 ? "s" : ""} (${leadNums.join(", ")}) must appear in the hook or in the FIRST SENTENCE OF THE BODY, together with what it measured. Do not open the body with a general statement about the topic.`;
     };
 
     // If a field comes back empty, ask once more (a second attempt, never filler text).
-    let draft = dropDuplicateLinkLines(tidy(await generateJson<Draft>(WRITER_SYSTEM, basePrompt)));
+    const t0 = Date.now();
+    let draft = shape(channelId, tidy(await generateJson<Draft>(WRITER_SYSTEM, basePrompt)));
     if (!valid(draft)) draft = tidy(await generateJson<Draft>(WRITER_SYSTEM, `${basePrompt}\n\nYour last answer was missing: ${missing(draft).join(", ")}. Return all three fields: hook, body and cta.`));
     if (!valid(draft)) throw new Error(`The writer returned an incomplete draft (missing: ${missing(draft).join(", ")}). Try again.`);
     let flags = check(draft);
     let lp = leadProblem(draft);
 
     // Up to two repair attempts: the AI is told exactly which checks failed. If problems remain, the flags stay visible.
-    for (let attempt = 0; attempt < 2 && (flags.length > 0 || lp); attempt++) {
+    for (let attempt = 0; attempt < 3 && (flags.length > 0 || lp) && (attempt < 2 || Date.now() - t0 < 30000); attempt++) {
       const repaired = tidy(
         await generateJson<Draft>(
           WRITER_SYSTEM,
@@ -152,10 +169,10 @@ Return JSON: { "hook": "...", "body": "...", "cta": "..." }`;
         )
       );
       if (!valid(repaired)) continue;
-      const repairedFlags = check(dropDuplicateLinkLines(repaired));
-      const repairedLp = leadProblem(dropDuplicateLinkLines(repaired));
+      const repairedFlags = check(shape(channelId, repaired));
+      const repairedLp = leadProblem(shape(channelId, repaired));
       if (repairedFlags.length + (repairedLp ? 1 : 0) <= flags.length + (lp ? 1 : 0)) {
-        draft = dropDuplicateLinkLines(repaired);
+        draft = shape(channelId, repaired);
         flags = repairedFlags;
         lp = repairedLp;
       }

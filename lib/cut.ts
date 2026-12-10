@@ -129,6 +129,10 @@ export function runCut(asset: Draft, channel: Channel, source: string, ctx: Ctx)
     }
   }
 
+  // The first body sentence must add something, not repeat the hook.
+  const firstBody = sentencesOf(asset.body)[0];
+  if (firstBody && wordCount(firstBody) >= 5 && overlap(asset.hook, firstBody) >= 0.7) flags.push("The first line of the body repeats the hook. Say something new.");
+
   // No sentence or opening phrase may repeat across channels.
   if (ctx.otherTexts?.length) {
     const mine = sentencesOf(`${asset.hook}\n${asset.body}`);
