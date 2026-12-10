@@ -210,3 +210,14 @@ mark { background: #fde68a; color: #7c2d12; border-radius: 3px; padding: 0 2px; 
   .calendar td[colspan] { display: block; }
   .calendar .ghost { margin: 4px 8px 4px 0; }
 }
+
+/* Icons */
+.chan-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; background: var(--accent-soft); border-radius: 10px; }
+.chan-name, .link-cell, .bar-name, .goal-title { display: inline-flex; align-items: center; gap: 8px; }
+.pick .row, .card .row { align-items: center; }
+.goal-icon { color: var(--accent); flex: none; }
+.copy-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--accent); border-radius: 10px; cursor: pointer; }
+.copy-btn:hover { background: var(--accent-soft); }
+.link-cell { flex-wrap: wrap; gap: 4px; }
+.chan-head { display: inline-flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.chan-head h3 { margin: 0; }

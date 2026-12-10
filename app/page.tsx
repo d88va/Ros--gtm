@@ -8,6 +8,8 @@ import { resolveText } from "@/lib/render";
 import type { Asset, Brief, LogRow } from "@/lib/store";
 import Marked, { flagTerms } from "./Marked";
 import ReviewPanel, { type Outcome } from "./ReviewPanel";
+import ChannelIcon, { GoalIcon } from "./ChannelIcon";
+import { CheckCircle2, AlertTriangle, Lock, Copy } from "lucide-react";
 
 type Plan = {
   brief: Brief;
@@ -214,12 +216,8 @@ export default function Home() {
           return (
             <li key={name} className={`${current ? "current" : ""} ${reachable ? "" : "off"} ${finished && !current ? "done" : ""}`}>
               <button type="button" aria-disabled={!reachable} aria-current={current ? "step" : undefined} onClick={() => reachable && setStep(n)}>
-                {!reachable && (
-                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" /><path d="M5 7V5a3 3 0 016 0v2" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
-                )}
-                {finished && !current && (
-                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                )}
+                {!reachable && <Lock size={14} aria-hidden="true" />}
+                {finished && !current && <CheckCircle2 size={14} aria-hidden="true" />}
                 {n} {name}
                 {!reachable && <span className="tip" role="tooltip">Finish the previous step</span>}
               </button>
@@ -317,7 +315,7 @@ export default function Home() {
               {Object.values(OBJECTIVES).map((o) => (
                 <label key={o.id} className="goal">
                   <input type="radio" name="goal" value={o.id} checked={form.objective === o.id} onChange={() => set("objective", o.id)} />
-                  <span className="goal-title">{o.ui.title}</span>
+                  <span className="goal-title"><GoalIcon id={o.id} />{o.ui.title}</span>
                   <span className="goal-text">{o.ui.hook}. CTA: {o.ui.cta.toLowerCase()}.</span>
                   <svg className="tick" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor" /><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </label>
@@ -404,7 +402,7 @@ export default function Home() {
               return (
                 <div key={p.channelId} className={`pick ${off ? "off" : ""}`}>
                   <div className="row">
-                    <strong>{name}</strong>
+                    <span className="chan-head"><ChannelIcon channelId={p.channelId} /><strong>{name}</strong></span>
                     <span className="tag">hook: {p.hookType}</span>
                   </div>
                   <p className="muted">{p.why}</p>
@@ -460,7 +458,7 @@ export default function Home() {
               return (
                 <article key={p.channelId} className={`card ${status}`}>
                   <div className="row">
-                    <h3>{channel.name}</h3>
+                    <span className="chan-head"><ChannelIcon channelId={p.channelId} /><h3>{channel.name}</h3></span>
                     <span className="spacer" />
                     <span className="tag">hook: {p.hookType}</span>
                     <span className={`tag ${status}`}>{status === "draft" ? "Draft" : status === "approved" ? "Approved" : "Rejected"}</span>
@@ -514,7 +512,7 @@ export default function Home() {
                         );
                       })()}
                       <p className={`status ${flags.length ? "warn" : "ok"}`}>
-                        <span aria-hidden="true">{flags.length ? "⚠" : "✓"}</span>{" "}
+                        {flags.length ? <AlertTriangle size={16} aria-hidden="true" /> : <CheckCircle2 size={16} aria-hidden="true" />}{" "}
                         {flags.length ? `${flags.length} ${flags.length === 1 ? "flag" : "flags"}` : "Passed"}
                       </p>
                       {flags.length > 0 && (
@@ -617,11 +615,11 @@ export default function Home() {
                   {rows.map((r) => (
                     <tr key={r.code}>
                       <td data-label="Channel">
-                        {r.channelName}
+                        <span className="chan-name"><ChannelIcon channelId={r.channelId} size={18} />{r.channelName}</span>
                         {r.labels.map((l) => <div key={l} className="muted small">{l}</div>)}
                       </td>
                       <td data-label="Suggested slot">{r.slot}</td>
-                      <td data-label="Tracking link"><code>{r.url}</code></td>
+                      <td data-label="Tracking link"><span className="link-cell"><code>{r.url}</code><button type="button" className="copy-btn" aria-label={`Copy tracking link for ${r.channelName}`} onClick={() => navigator.clipboard?.writeText(r.url)}><Copy size={16} aria-hidden="true" /></button></span></td>
                       <td data-label="Status">Simulated: not posted</td>
                     </tr>
                   ))}
@@ -656,7 +654,7 @@ export default function Home() {
                   const top = Math.max(1, ...results.flatMap((x) => [x.realClicks, x.simulatedClicks]));
                   return (
                     <div key={r.code} className="bar-block" role="listitem">
-                      <div className="bar-name">{r.channelName}</div>
+                      <div className="bar-name"><ChannelIcon channelId={r.channelId} size={18} /> {r.channelName}</div>
                       <div className="bar-line">
                         <span className="bar-label">Real clicks</span>
                         <div className="bar-track"><div className="bar real" style={{ width: `${(r.realClicks / top) * 100}%` }} /></div>
