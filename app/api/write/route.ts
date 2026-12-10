@@ -44,7 +44,7 @@ Proof points:
 ${brief.proofPoints.map((p, i) => `${i + 1}. ${p.text}  [source quote: "${p.sourceQuote}"]`).join("\n")}
 
 LEAD PROOF POINT FOR THIS CHANNEL: ${lead.text}
-Build the hook around this one proof point. Use at most two proof points in the whole piece, this one plus at most one more. Do not list every statistic. The hook rule above decides the hook's style; the lead proof point supplies its substance. Do not open with a generic question like "Are you losing leads?".
+Build the hook around this one proof point. Use at most two proof points in the whole piece, this one plus at most one more. Do not list every statistic. The hook rule above decides the hook's style; the lead proof point supplies its substance. If this channel's format rules require a question as the hook, phrase the objective's hook rule as a question (for awareness: a question that surfaces the core idea, not the reader's problem). Do not open with a generic question like "Are you losing leads?".
 
 CHANNEL: ${channel.name}
 Format rules: ${channel.structure}

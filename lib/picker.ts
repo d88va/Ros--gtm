@@ -10,8 +10,11 @@ export function pickChannels(audience: string, objective: string): PickResult {
 
   const scored = CHANNELS.map((channel, index) => {
     const tagHits = channel.audience_tags.filter((tag) => text.includes(tag.toLowerCase())).length;
-    const objectiveFit = channel.best_for_objectives.includes(objective) ? 1 : 0;
-    return { channel, index, tagHits, score: tagHits * 2 + objectiveFit };
+    // best_for_objectives is ordered: first = strongest fit (3 points), then 2, then 1.
+    const rank = channel.best_for_objectives.indexOf(objective);
+    const objectiveFit = rank === -1 ? 0 : Math.max(1, 3 - rank);
+    // Audience match is capped at 3 so it can't drown out the objective.
+    return { channel, index, tagHits, score: Math.min(tagHits, 3) + objectiveFit };
   });
 
   // Nothing in the audience matched any channel's tags: use the default trio and say so.

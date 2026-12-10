@@ -2,8 +2,27 @@
   {
     "id": "linkedin",
     "name": "LinkedIn",
-    "audience_tags": ["b2b", "founder", "ceo", "marketing", "sales", "hr", "finance", "operations", "saas", "professional", "manager", "executive", "consulting", "logistics"],
-    "best_for_objectives": ["leads", "awareness"],
+    "audience_tags": [
+      "b2b",
+      "founder",
+      "ceo",
+      "marketing",
+      "sales",
+      "hr",
+      "finance",
+      "operations",
+      "saas",
+      "professional",
+      "manager",
+      "executive",
+      "consulting",
+      "logistics"
+    ],
+    "best_for_objectives": [
+      "leads",
+      "awareness",
+      "list"
+    ],
     "max_chars": 1300,
     "structure": "Open with a one-line hook that stands alone (under 120 characters). Use short lines, one sentence per line, with blank lines between them. Make exactly one point; if the source has a strong statistic, use one and only one. No hashtag walls: at most 3 hashtags at the end. Write in first person plural or singular as the brand would. End with one clear call to action and the link.",
     "cta_style": {
@@ -17,8 +36,29 @@
   {
     "id": "email",
     "name": "Email newsletter",
-    "audience_tags": ["b2b", "founder", "ceo", "marketing", "sales", "hr", "finance", "operations", "saas", "professional", "manager", "executive", "consulting", "client", "logistics", "owner"],
-    "best_for_objectives": ["leads", "list", "awareness"],
+    "audience_tags": [
+      "b2b",
+      "founder",
+      "ceo",
+      "marketing",
+      "sales",
+      "hr",
+      "finance",
+      "operations",
+      "saas",
+      "professional",
+      "manager",
+      "executive",
+      "consulting",
+      "client",
+      "logistics",
+      "owner"
+    ],
+    "best_for_objectives": [
+      "list",
+      "leads",
+      "awareness"
+    ],
     "max_chars": 2500,
     "structure": "Write a subject line (under 60 characters, no clickbait) as the hook. Body: a one-sentence opener, then a short summary of the core idea in 2 to 3 short paragraphs, then one line on 'what this means for you'. Exactly one button or link, repeated nowhere else. Plain, warm, direct tone.",
     "cta_style": {
@@ -32,8 +72,22 @@
   {
     "id": "short_video",
     "name": "Short video script",
-    "audience_tags": ["b2b", "founder", "marketing", "sales", "saas", "manager", "young", "operations", "hr", "startup"],
-    "best_for_objectives": ["awareness", "leads"],
+    "audience_tags": [
+      "b2b",
+      "founder",
+      "marketing",
+      "sales",
+      "saas",
+      "manager",
+      "young",
+      "operations",
+      "hr",
+      "startup"
+    ],
+    "best_for_objectives": [
+      "awareness",
+      "list"
+    ],
     "max_chars": 900,
     "structure": "A 30 to 60 second spoken script, written as lines to say out loud. Put a question in the first 3 seconds as the hook. Then the one core idea in 3 to 5 short spoken lines. Mark a visual cue in brackets for each beat, for example [on screen: the stat]. End with a one-line spoken call to action. Conversational, no jargon.",
     "cta_style": {
@@ -47,8 +101,23 @@
   {
     "id": "community",
     "name": "Community post (Slack, founder groups, forums)",
-    "audience_tags": ["founder", "startup", "saas", "marketing", "sales", "peer", "community", "operations", "hr", "owner", "growth"],
-    "best_for_objectives": ["awareness", "leads"],
+    "audience_tags": [
+      "founder",
+      "startup",
+      "saas",
+      "marketing",
+      "sales",
+      "peer",
+      "community",
+      "operations",
+      "hr",
+      "owner",
+      "growth"
+    ],
+    "best_for_objectives": [
+      "awareness",
+      "leads"
+    ],
     "max_chars": 1000,
     "structure": "Write like a peer sharing something useful, not like an advertiser. Start with a plain, honest first line (for example, a finding or a question). Give the useful part in the post itself, in 3 to 5 sentences, so it stands alone without a click. Add the link softly at the very end. Invite discussion with one genuine question. No hype, no hard sell.",
     "cta_style": {
@@ -62,8 +131,24 @@
   {
     "id": "whatsapp",
     "name": "WhatsApp message",
-    "audience_tags": ["owner", "business owner", "sme", "msme", "consulting", "client", "professional", "manufacturing", "dealer", "supplier", "compliance", "tax", "legal"],
-    "best_for_objectives": ["leads", "awareness"],
+    "audience_tags": [
+      "owner",
+      "business owner",
+      "sme",
+      "msme",
+      "consulting",
+      "client",
+      "professional",
+      "manufacturing",
+      "dealer",
+      "supplier",
+      "compliance",
+      "tax",
+      "legal"
+    ],
+    "best_for_objectives": [
+      "leads"
+    ],
     "max_chars": 400,
     "structure": "Exactly 3 short lines. Line 1: the hook in plain words. Line 2: the one core point. Line 3: the call to action with the link. Friendly and personal, no formatting beyond line breaks, at most one emoji.",
     "cta_style": {

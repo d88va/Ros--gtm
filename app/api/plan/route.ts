@@ -58,20 +58,26 @@ Give 3 to 5 proof points.`
     // 2. Channel Picker (code)
     const { channels, usedDefault } = pickChannels(sub.audience, sub.objective);
 
-    // 3. One-line "why" per channel (AI)
-    const whyRes = await generateJson<{ picks: { channelId: string; why: string }[] }>(
-      `You explain channel choices in one plain sentence each. Do not invent facts about the audience beyond what is given. Return JSON only.`,
-      `Audience: ${sub.audience}
+    // 3. One-line "why" per channel (AI). Retries once if an answer is missing; never fills in text itself.
+    const askWhy = () =>
+      generateJson<{ picks: { channelId: string; why: string }[] }>(
+        `You explain channel choices in one plain sentence each. Do not invent facts about the audience beyond what is given. Return JSON only.`,
+        `Audience: ${sub.audience}
 Objective: ${objective.label}
 ${usedDefault ? "No channel matched the audience closely, so a default set was used. Say that honestly in the reason." : ""}
-For each channel, write ONE sentence (under 25 words) on why it fits this audience and objective.
+For EACH of these channels, write ONE sentence (under 25 words) on why it fits this audience and objective.
 Channels: ${channels.map((c) => `${c.id} (${c.name})`).join(", ")}
-Return: { "picks": [ { "channelId": "...", "why": "..." } ] }`
-    );
+Return exactly ${channels.length} entries, using the id exactly as written: { "picks": [ { "channelId": "<id>", "why": "<sentence>" } ] }`
+      );
+    const find = (res: Awaited<ReturnType<typeof askWhy>>, c: (typeof channels)[number]) =>
+      res.picks?.find((p) => [c.id, c.name].some((k) => k.toLowerCase() === String(p.channelId).toLowerCase()))?.why;
+
+    let whyRes = await askWhy();
+    if (channels.some((c) => !find(whyRes, c))) whyRes = await askWhy();
     const picks = channels.map((c) => {
-      const found = whyRes.picks?.find((p) => p.channelId === c.id);
-      if (!found?.why) throw new Error(`No reason came back for ${c.name}. Try again.`);
-      return { channelId: c.id, why: found.why };
+      const why = find(whyRes, c);
+      if (!why) throw new Error(`No reason came back for ${c.name}. Try again.`);
+      return { channelId: c.id, why };
     });
 
     // Save. A new plan clears old drafts.
